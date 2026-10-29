@@ -13,14 +13,10 @@ dependencies {
     "modImplementation"("net.fabricmc.fabric-api:fabric-api:${commonMod.dep("fabric_api")}")
 
     // Dependencies
-    // Interactivity is not available on Modrinth yet, so the locally built jars are used.
-    // Its jar bundles natives and Jolt JNI, but nested jars of file dependencies are not loaded in development,
-    // so they are added to the development runtime separately.
-    // todo: replace with commonMod.modrinth("LPc4FFrU", "rr7qi7Pj") once the artifact is available
     "modImplementation"(files(rootProject.file("libs/interactivity-fabric-${commonMod.dep("minecraft")}-${commonMod.dep("interactivity")}.jar")))
-    "localRuntime"(files(rootProject.file("libs/interactivity-natives-${commonMod.dep("interactivity")}.jar")))
+    localRuntime(files(rootProject.file("libs/interactivity-natives-${commonMod.dep("interactivity")}.jar")))
     compileOnly("interactorsmc:jolt-jni:${commonMod.dep("jolt_jni")}@jar")
-    "localRuntime"("interactorsmc:jolt-jni:${commonMod.dep("jolt_jni")}@jar")
+    localRuntime("interactorsmc:jolt-jni:${commonMod.dep("jolt_jni")}@jar")
 
     val midnightlib = "eu.midnightdust:midnightlib:${commonMod.dep("midnightlib")}-fabric"
     "modImplementation"(midnightlib)
@@ -30,7 +26,7 @@ dependencies {
 
     // VR
     val vivecraft = commonMod.modrinth("vivecraft", "${commonMod.dep("vivecraft")}-fabric")
-    val visor = commonMod.modrinth("p5sM2GSi", commonMod.dep("visor.modrinth"))
+    val visor = commonMod.modrinth("visor", "${commonMod.dep("visor")}-fabric")
 
     "modCompileOnly"(vivecraft)
     "modCompileOnly"(visor)

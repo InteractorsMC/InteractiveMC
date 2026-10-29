@@ -24,9 +24,7 @@ dependencies {
     annotationProcessor("io.github.llamalad7:mixinextras-common:${commonMod.dep("mixinextras")}")
 
     // Dependencies
-    // Common is compiled against Mojang mappings, so it uses the dev (named) jar of Interactivity.
-    // todo: replace with the Modrinth artifact once it is available
-    compileOnly(files(rootProject.file("libs/interactivity-fabric-${commonMod.dep("minecraft")}-${commonMod.dep("interactivity")}-dev.jar")))
+    compileOnly(files(rootProject.file("libs/interactivity-common-${commonMod.dep("minecraft")}-${commonMod.dep("interactivity")}.jar")))
     compileOnly("interactorsmc:jolt-jni:${commonMod.dep("jolt_jni")}@jar")
 
     val midnightlib = "eu.midnightdust:midnightlib:${commonMod.dep("midnightlib")}-fabric"

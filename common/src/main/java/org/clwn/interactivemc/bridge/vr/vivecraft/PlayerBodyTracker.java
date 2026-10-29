@@ -1,0 +1,38 @@
+/*
+ * This file is part of InteractiveMC.
+ * Licensed under LGPL 3.0.
+ */
+package org.clwn.interactivemc.bridge.vr.vivecraft;
+
+import net.minecraft.client.player.LocalPlayer;
+import org.clwn.interactivemc.body.player.packet.C2SFrameVRPosePacket;
+import org.clwn.interactivemc.body.player.store.ClientPlayerBodyDataStore;
+import org.clwn.interactivemc.init.registry.ProviderRegistry;
+import org.clwn.interactivemc.util.vr.data.VRPose;
+import org.clwn.interactivity.api.InteractivityAPI;
+import org.vivecraft.api.client.Tracker;
+
+/**
+ * Tracker for monitoring the player's body movements in Vivecraft VR.
+ *
+ * @author timtaran
+ */
+public class PlayerBodyTracker implements Tracker {
+    @Override
+    public ProcessType processType() {
+        return ProcessType.PER_FRAME;
+    }
+
+    @Override
+    public boolean isActive(LocalPlayer localPlayer) {
+        return localPlayer != null;
+    }
+
+    @Override
+    public void activeProcess(LocalPlayer localPlayer) {
+        // todo optimize?
+        VRPose vrPose = ProviderRegistry.getVrPlayerDataProvider().getVrPose(localPlayer);
+        ClientPlayerBodyDataStore.currentPose = vrPose;
+        InteractivityAPI.getInstance().getNetworkManager().sendPacketToServer(new C2SFrameVRPosePacket(vrPose));
+    }
+}

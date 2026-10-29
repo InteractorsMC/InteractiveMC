@@ -16,13 +16,13 @@
   "environment": "*",
   "entrypoints": {
     "client": [
-      "net.timtaran.interactivemc.fabric.InteractiveMCFabric"
+      "org.clwn.interactivemc.fabric.InteractiveMCFabric"
     ],
     "server": [
-      "net.timtaran.interactivemc.fabric.InteractiveMCFabric"
+      "org.clwn.interactivemc.fabric.InteractiveMCFabric"
     ],
     "modmenu": [
-      "net.timtaran.interactivemc.compat.ModMenuIntegration"
+      "org.clwn.interactivemc.compat.ModMenuIntegration"
     ]
   },
   "accessWidener": "${mod_id}.accesswidener",
