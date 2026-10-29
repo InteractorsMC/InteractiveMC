@@ -4,16 +4,18 @@
  */
 package net.timtaran.interactivemc.body.player.packet;
 
-import dev.architectury.networking.NetworkManager;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 import net.timtaran.interactivemc.body.player.PlayerBodyPart;
+import net.timtaran.interactivemc.body.player.data.PlayerData;
 import net.timtaran.interactivemc.body.player.store.PlayerBodyDataStore;
+import net.timtaran.interactivemc.util.InteractiveMCIdentifier;
 import net.timtaran.interactivemc.util.NetworkSerializers;
 import net.timtaran.interactivemc.util.vr.data.VRBodyPartDataImpl;
 import net.timtaran.interactivemc.util.vr.data.VRPose;
 import net.timtaran.interactivemc.util.vr.data.VRPoseImpl;
-import net.xmx.velthoric.network.IVxNetPacket;
-import net.xmx.velthoric.network.VxByteBuf;
+import org.clwn.interactivity.api.network.NetworkPacket;
+import org.clwn.interactivity.api.network.PacketContext;
 import org.jetbrains.annotations.Nullable;
 import net.timtaran.interactivemc.util.vr.data.VRBodyPartData;
 
@@ -29,7 +31,9 @@ import java.util.Map;
  *
  * @author timtaran
  */
-public class C2SFrameVRPosePacket implements IVxNetPacket {
+public class C2SFrameVRPosePacket implements NetworkPacket {
+    public static final ResourceLocation IDENTIFIER = InteractiveMCIdentifier.get("frame_vr_pose");
+
     /**
      * The current VR pose data containing all body part positions and rotations.
      */
@@ -84,7 +88,7 @@ public class C2SFrameVRPosePacket implements IVxNetPacket {
      * @param buf the buffer to read from
      * @return a new instance of the VR pose packet with decoded data
      */
-    public static C2SFrameVRPosePacket decode(VxByteBuf buf) {
+    public static C2SFrameVRPosePacket decode(FriendlyByteBuf buf) {
         // Read all body parts into a map (stored by enum key)
         Map<PlayerBodyPart, VRBodyPartData> map = new EnumMap<>(PlayerBodyPart.class);
         for (PlayerBodyPart part : PlayerBodyPart.values()) {
@@ -102,6 +106,11 @@ public class C2SFrameVRPosePacket implements IVxNetPacket {
         );
     }
 
+    @Override
+    public ResourceLocation getIdentifier() {
+        return IDENTIFIER;
+    }
+
     /**
      * Encodes the packet's VR pose data into a network buffer.
      * <p>
@@ -110,7 +119,7 @@ public class C2SFrameVRPosePacket implements IVxNetPacket {
      * @param buf the buffer to write to
      */
     @Override
-    public void encode(VxByteBuf buf) {
+    public void encode(FriendlyByteBuf buf) {
         for (PlayerBodyPart part : PlayerBodyPart.values()) {
             writeBodyPartData(buf, pose.getBodyPartData(part));
         }
@@ -128,7 +137,11 @@ public class C2SFrameVRPosePacket implements IVxNetPacket {
      * @param context the packet context containing the player and network info
      */
     @Override
-    public void handle(NetworkManager.PacketContext context) {
-        PlayerBodyDataStore.playerData.get(context.getPlayer().getUUID()).updateVrPose(pose);
+    public void handle(@Nullable PacketContext context) {
+        if (context == null) return;
+
+        PlayerData playerData = PlayerBodyDataStore.playerData.get(context.player().getUUID());
+        if (playerData != null)
+            playerData.updateVrPose(pose);
     }
 }

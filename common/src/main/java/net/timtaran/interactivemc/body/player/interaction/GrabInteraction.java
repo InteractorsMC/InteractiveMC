@@ -12,8 +12,6 @@ import com.github.stephengold.joltjni.readonly.ConstBody;
 import com.github.stephengold.joltjni.readonly.ConstBodyLockInterface;
 import com.github.stephengold.joltjni.readonly.QuatArg;
 import com.github.stephengold.joltjni.readonly.RVec3Arg;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
 import net.minecraft.world.entity.player.Player;
 import net.timtaran.interactivemc.body.player.PlayerBodyManager;
 import net.timtaran.interactivemc.body.player.PlayerBodyPart;
@@ -26,27 +24,28 @@ import net.timtaran.interactivemc.init.InteractiveMC;
 import net.timtaran.interactivemc.init.registry.ProviderRegistry;
 import net.timtaran.interactivemc.mixin.bridge.vr.vivecraft.KeyMappingHandlingMixin;
 import net.timtaran.interactivemc.util.PlayerBodyPartTransforms;
+import net.timtaran.interactivemc.util.interactivity.InteractivityClientUtils;
+import net.timtaran.interactivemc.util.interactivity.JoltBodyIndex;
 import net.timtaran.interactivemc.util.vr.VRPoseHistory;
 import net.timtaran.interactivemc.util.vr.data.VRBodyPartData;
-import net.timtaran.interactivemc.util.velthoric.VelthoricClientUtils;
-import net.xmx.velthoric.core.body.VxBody;
-import net.xmx.velthoric.core.constraint.VxConstraint;
-import net.xmx.velthoric.core.constraint.manager.VxConstraintManager;
-import net.xmx.velthoric.core.intersection.VxPhysicsIntersector;
-import net.xmx.velthoric.core.intersection.raycast.VxHitResult;
-import net.xmx.velthoric.core.intersection.raycast.VxRaycaster;
-import net.xmx.velthoric.core.physics.VxPhysicsLayers;
-import net.xmx.velthoric.core.physics.world.VxPhysicsWorld;
-import net.xmx.velthoric.math.VxConversions;
-import net.xmx.velthoric.math.VxTransform;
+import org.clwn.interactivity.api.physics.ObjectLayer;
+import org.clwn.interactivity.api.physics.body.Body;
+import org.clwn.interactivity.api.physics.constraint.Constraint;
+import org.clwn.interactivity.api.physics.constraint.ConstraintManager;
+import org.clwn.interactivity.api.physics.constraint.ConstraintType;
+import org.clwn.interactivity.api.physics.world.JoltBridge;
+import org.clwn.interactivity.api.physics.world.ServerPhysicsWorld;
+import org.clwn.interactivity.api.util.math.Conversions;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.UUID;
 
 /**
  * Handles the logic for physical interactions between a player and objects in the world.
@@ -85,10 +84,10 @@ public class GrabInteraction {
     private static final float PULL_MIN_FORCE = 5f;
     private static final float PULL_MAX_FORCE = 3500f;
 
-    private final VxPhysicsWorld world;
+    private final ServerPhysicsWorld world;
     private final PlayerBodyManager playerBodyManager;
 
-    public GrabInteraction(VxPhysicsWorld world, PlayerBodyManager playerBodyManager) {
+    public GrabInteraction(ServerPhysicsWorld world, PlayerBodyManager playerBodyManager) {
         this.world = world;
         this.playerBodyManager = playerBodyManager;
     }
@@ -100,7 +99,16 @@ public class GrabInteraction {
      * @param grabConstraint the grab constraint that was created
      * @see PlayerBodyPartData
      */
-    public record GrabResult(@NotNull VxBody grabbedBody, @Nullable VxConstraint grabConstraint) {
+    public record GrabResult(@NotNull Body grabbedBody, @Nullable Constraint<FixedConstraint> grabConstraint) {
+    }
+
+    /**
+     * Result of a shape intersection.
+     *
+     * @param bodyId            the Jolt body ID of the intersected body
+     * @param bodyContactPoint  the contact point on the intersected body in world space
+     */
+    private record ShapeIntersection(int bodyId, Vec3 bodyContactPoint) {
     }
 
     /**
@@ -113,26 +121,25 @@ public class GrabInteraction {
      * @return the body that was grabbed, or null if no body was grabbed
      */
     @Nullable
-    public GrabResult grab(Player player, VxBody grabberBody, PlayerBodyPart playerBodyPart, boolean isRemoteAllowed) {
-        PhysicsSystem physicsSystem = world.getPhysicsSystem();
-        if (physicsSystem == null) return null;
-
-        ConstBodyLockInterface lockInterface = physicsSystem.getBodyLockInterface();
+    public GrabResult grab(Player player, Body grabberBody, PlayerBodyPart playerBodyPart, boolean isRemoteAllowed) {
+        ConstBodyLockInterface lockInterface = world.getJoltBridge().getBodyLockInterface();
 
         RVec3 worldGrabPoint;
+        Quat grabberRotation;
 
-        try (BodyLockRead lock = new BodyLockRead(lockInterface, grabberBody.getBodyId())) {
+        try (BodyLockRead lock = new BodyLockRead(lockInterface, getJoltBodyId(grabberBody))) {
             ConstBody body = lock.getBody();
             if (body == null)
                 return null;
 
             worldGrabPoint = getBodyPartGrabPointWorld(body, playerBodyPart, PlayerBodyDataStore.playerData.get(player.getUUID()).getPlayerScale());
+            grabberRotation = body.getRotation();
         }
 
         System.out.println("worldGrabPoint_grab: " + worldGrabPoint);
 
         // Performing instant grab checks (body will be teleported and attached)
-        GrabResult instantGrabResult = tryInstantGrab(lockInterface, player, grabberBody, worldGrabPoint, playerBodyPart);
+        GrabResult instantGrabResult = tryInstantGrab(lockInterface, player, grabberBody, worldGrabPoint, grabberRotation, playerBodyPart);
         if (!isRemoteAllowed || instantGrabResult != null) {
             return instantGrabResult;
         }
@@ -148,8 +155,8 @@ public class GrabInteraction {
      * non-player body within the grab radius.
      */
     @Nullable
-    private GrabResult tryInstantGrab(ConstBodyLockInterface lockInterface, Player player, VxBody grabberBody, RVec3 worldGrabPoint, PlayerBodyPart playerBodyPart) {
-        List<VxPhysicsIntersector.IntersectShapeResult> intersections = findInstantGrabCandidates(player, grabberBody, worldGrabPoint);
+    private GrabResult tryInstantGrab(ConstBodyLockInterface lockInterface, Player player, Body grabberBody, RVec3 worldGrabPoint, QuatArg grabberRotation, PlayerBodyPart playerBodyPart) {
+        List<ShapeIntersection> intersections = findInstantGrabCandidates(player, worldGrabPoint, grabberRotation);
 
         intersections.sort(Comparator.comparingDouble(result -> { // sort by closest intersection point to grab point.
             Vec3 p = result.bodyContactPoint();
@@ -168,18 +175,18 @@ public class GrabInteraction {
             bodyIds[i] = intersections.get(i).bodyId();
         }
 
-        bodyIds[size] = grabberBody.getBodyId();
+        bodyIds[size] = getJoltBodyId(grabberBody);
 
         try (BodyLockMultiWrite lock = new BodyLockMultiWrite(lockInterface, bodyIds)) {
-            Body grabberJoltBody = lock.getBody(size);
+            com.github.stephengold.joltjni.Body grabberJoltBody = lock.getBody(size);
 
             for (int i = 0; i < size; i++) {
-                Body grabbedJoltBody = lock.getBody(i);
+                com.github.stephengold.joltjni.Body grabbedJoltBody = lock.getBody(i);
 
                 if (!grabbedJoltBody.isInBroadPhase())
                     continue;
 
-                VxPhysicsIntersector.IntersectShapeResult intersection = intersections.get(i);
+                ShapeIntersection intersection = intersections.get(i);
 
                 System.out.println(intersection);
 
@@ -193,36 +200,42 @@ public class GrabInteraction {
     }
 
     @NotNull
-    private List<VxPhysicsIntersector.IntersectShapeResult> findInstantGrabCandidates(Player player, VxBody grabberBody, RVec3 worldGrabPoint) {
+    private List<ShapeIntersection> findInstantGrabCandidates(Player player, RVec3 worldGrabPoint, QuatArg grabberRotation) {
         try (ObjectLayerFilter olFilter = new ObjectLayerFilter() {
             @Override
             public boolean shouldCollide(int objectLayer) {
-                return objectLayer != VxPhysicsLayers.NON_MOVING;
+                return objectLayer != ObjectLayer.NON_MOVING.getValue();
             }
         };
              BroadPhaseLayerFilter bplFilter = new BroadPhaseLayerFilter();
              BodyFilter bodyFilter = new BodyFilter(); // runtime checks works really strange so we will check body ids below
-             SphereShape shape = new SphereShape(GRAB_RADIUS)) {
+             SphereShape shape = new SphereShape(GRAB_RADIUS);
+             CollideShapeSettings settings = new CollideShapeSettings();
+             AllHitCollideShapeCollector collector = new AllHitCollideShapeCollector()) {
 
             RVec3Arg base = new RVec3(0.0f, 0.0f, 0.0f);
+            RMat44 comTransform = RMat44.sRotationTranslation(grabberRotation, worldGrabPoint);
 
-            VxTransform vxTransform = grabberBody.getTransform();
-            RMat44 comTransform = new VxTransform(worldGrabPoint, vxTransform.getRotation()).toRMat44();
+            world.getJoltBridge().getNarrowPhaseQuery().collideShape(shape, GRAB_SHAPE_SCALE, comTransform, settings, base, collector, bplFilter, olFilter, bodyFilter);
 
-            List<VxPhysicsIntersector.IntersectShapeResult> intersections = VxPhysicsIntersector.narrowIntersectShape(world, shape, GRAB_SHAPE_SCALE, comTransform, base, bplFilter, olFilter, bodyFilter);
+            List<ShapeIntersection> intersections = new ArrayList<>();
+            for (CollideShapeResult hit : collector.getHits()) {
+                int bodyId = hit.getBodyId2();
 
-            intersections.removeIf(intersection ->
-                    PlayerBodyDataStore.isPlayerControlledBody(player.getUUID(), intersection.bodyId())
-            );
+                if (PlayerBodyDataStore.isPlayerControlledBody(player.getUUID(), JoltBodyIndex.get(world, bodyId)))
+                    continue;
+
+                intersections.add(new ShapeIntersection(bodyId, hit.getContactPointOn2()));
+            }
 
             return intersections;
         }
     }
 
     @Nullable
-    private GrabResult tryInstantGrabCandidate(Player player, VxBody grabberBody, Body grabberJoltBody, Body grabbedJoltBody, PlayerBodyPart playerBodyPart, VxPhysicsIntersector.IntersectShapeResult intersection, RVec3Arg worldGrabPoint) {
-        if (grabbedJoltBody.getObjectLayer() != VxPhysicsLayers.TERRAIN) { // Velthoric doesn't have VxBody for terrain, so we separate terrain and other bodies logic here
-            VxBody grabbedBody = world.getBodyManager().getByJoltBodyId(intersection.bodyId());
+    private GrabResult tryInstantGrabCandidate(Player player, Body grabberBody, com.github.stephengold.joltjni.Body grabberJoltBody, com.github.stephengold.joltjni.Body grabbedJoltBody, PlayerBodyPart playerBodyPart, ShapeIntersection intersection, RVec3Arg worldGrabPoint) {
+        if (grabbedJoltBody.getObjectLayer() != ObjectLayer.TERRAIN.getValue()) { // Interactivity doesn't have Body for terrain, so we separate terrain and other bodies logic here
+            Body grabbedBody = JoltBodyIndex.get(world, intersection.bodyId());
 
             if (grabbedBody == null) {
                 InteractiveMC.LOGGER.warn("grabbedBody is null for body ID: {}", intersection.bodyId());
@@ -250,7 +263,7 @@ public class GrabInteraction {
                 bodyContactPointOffset.rotateInPlace(grabbedJoltBody.getRotation());
             }
 
-            VxConstraint constraint;
+            Constraint<FixedConstraint> constraint;
 
             // Calculate a new world-space position for the body so that the local contact point
             // aligns exactly with the desired grab point in world space.
@@ -277,7 +290,7 @@ public class GrabInteraction {
                 System.out.println("Attaching " + grabberBody.getClass().getSimpleName() + " to " + grabbedBody.getClass().getSimpleName() + " at " + bodyContactPoint);
             }
 
-            world.getBodyPairIgnoreHandler().ignorePair(grabberBody.getBodyId(), grabbedBody.getBodyId());
+            // todo: ignore collisions between grabber and grabbed bodies once Interactivity supports body pairs ignoring
 
             return new GrabResult(grabbedBody, constraint);
 
@@ -287,29 +300,34 @@ public class GrabInteraction {
     }
 
     @Nullable
-    private GrabResult tryRemoteGrab(ConstBodyLockInterface lockInterface, Player player, VxBody grabberBody, RVec3 worldGrabPoint, PlayerBodyPart playerBodyPart) {  // todo replace with RVec3Arg
+    private GrabResult tryRemoteGrab(ConstBodyLockInterface lockInterface, Player player, Body grabberBody, RVec3 worldGrabPoint, PlayerBodyPart playerBodyPart) {  // todo replace with RVec3Arg
+        VRBodyPartData bodyPartData = PlayerBodyDataStore.playerData.get(player.getUUID()).getCurrentVrPose().getBodyPartData(playerBodyPart);
+        Vec3 direction = Conversions.toJolt(bodyPartData.getDir()).toVec3().normalized();
+
         try (ObjectLayerFilter olFilter = new ObjectLayerFilter() {
             @Override
             public boolean shouldCollide(int objectLayer) {
-                return (objectLayer != VxPhysicsLayers.NON_MOVING && objectLayer != VxPhysicsLayers.TERRAIN);
+                return (objectLayer != ObjectLayer.NON_MOVING.getValue() && objectLayer != ObjectLayer.TERRAIN.getValue());
             }
-        }) {
-            VRBodyPartData bodyPartData = PlayerBodyDataStore.playerData.get(player.getUUID()).getCurrentVrPose().getBodyPartData(playerBodyPart);
-            Vec3 direction = VxConversions.toJolt(bodyPartData.getDir()).toVec3().normalized();
-            List<VxHitResult> raycastResult = VxRaycaster.raycastAll(world, worldGrabPoint, direction, REMOTE_GRAB_DISTANCE, olFilter);
+        };
+             BroadPhaseLayerFilter bplFilter = new BroadPhaseLayerFilter();
+             BodyFilter bodyFilter = new BodyFilter();
+             RRayCast ray = new RRayCast(worldGrabPoint, Op.star(REMOTE_GRAB_DISTANCE, direction));
+             RayCastSettings settings = new RayCastSettings();
+             AllHitCastRayCollector collector = new AllHitCastRayCollector()) {
+
+            world.getJoltBridge().getNarrowPhaseQuery().castRay(ray, settings, collector, bplFilter, olFilter, bodyFilter);
+            collector.sort(); // closest hits first
 
             System.out.println(worldGrabPoint + " " + direction); // todo remove and replace with visual indication
 
             System.out.println("111 " + System.currentTimeMillis());
-            for (VxHitResult hit : raycastResult) {
-                int grabbedBodyId = hit.getPhysicsHit().get().bodyId();
+            for (RayCastResult hit : collector.getHits()) {
+                int grabbedBodyId = hit.getBodyId();
 
-                if (hit.getPhysicsHit().isEmpty() || PlayerBodyDataStore.isPlayerControlledBody(player.getUUID(), grabbedBodyId))
-                    continue;
+                Body grabbedBody = JoltBodyIndex.get(world, grabbedBodyId);
 
-                VxBody grabbedBody = world.getBodyManager().getByJoltBodyId(grabbedBodyId);
-
-                if (grabbedBody == null)
+                if (grabbedBody == null || PlayerBodyDataStore.isPlayerControlledBody(player.getUUID(), grabbedBody))
                     continue;
 
                 RVec3 hitPointOnBody;
@@ -318,12 +336,12 @@ public class GrabInteraction {
                     if (!lock.succeededAndIsInBroadPhase())
                         continue;
 
-                    Body grabbedJoltBody = lock.getBody();
+                    com.github.stephengold.joltjni.Body grabbedJoltBody = lock.getBody();
 
                     if (!grabbedJoltBody.isDynamic())
                         continue;
 
-                    hitPointOnBody = Op.minus(hit.getPhysicsHit().get().position(), grabbedJoltBody.getPosition());
+                    hitPointOnBody = Op.minus(ray.getPointOnRay(hit.getFraction()), grabbedJoltBody.getPosition());
                     hitPointOnBody.rotateInPlace(grabbedJoltBody.getRotation().conjugated());
                 }
 
@@ -346,50 +364,57 @@ public class GrabInteraction {
         return null;
     }
 
-    @Nullable
-    public VxConstraint attach(VxBody grabberBody, VxBody grabbedBody, RVec3Arg worldGrabPoint, Player player, PlayerBodyPart playerBodyPart) {
-        try (FixedConstraintSettings settings = new FixedConstraintSettings()) {
-            settings.setSpace(EConstraintSpace.WorldSpace);
-            settings.setPoint1(worldGrabPoint);
-            settings.setPoint2(worldGrabPoint); // todo replace with 6dof constraint and move all constraints to separate class
+    public Constraint<FixedConstraint> attach(Body grabberBody, Body grabbedBody, RVec3Arg worldGrabPoint, Player player, PlayerBodyPart playerBodyPart) {
+        ConstraintManager constraintManager = world.getConstraintManager();
 
-            VxConstraintManager constraintManager = world.getConstraintManager();
+        // todo replace with 6dof constraint and move all constraints to separate class
+        Constraint<FixedConstraint> constraint = constraintManager.createConstraint(
+                grabberBody,
+                grabbedBody,
+                ConstraintType.FIXED,
+                settings -> {
+                    settings.setSpace(EConstraintSpace.WorldSpace);
+                    settings.setPoint1(worldGrabPoint);
+                    settings.setPoint2(worldGrabPoint);
+                }
+        );
 
-            VxConstraint constraint = constraintManager.createConstraint(settings, grabberBody.getPhysicsId(), grabbedBody.getPhysicsId());
-            if (constraint != null)
-                constraint.setPersistent(false);
-
-            if (grabbedBody instanceof IGrabbable grabbableBody) {
-                grabbableBody.onGrab(player, grabberBody, playerBodyPart, true);
-            }
-
-            return constraint;
+        if (grabbedBody instanceof IGrabbable grabbableBody) {
+            grabbableBody.onGrab(player, grabberBody, playerBodyPart, true);
         }
+
+        return constraint;
     }
 
-    public GrabResult attachIfWithinReach(Player player, VxBody grabberBody, VxBody grabbedBody, PlayerBodyPart playerBodyPart) {
-        PhysicsSystem physicsSystem = world.getPhysicsSystem();
-        if (physicsSystem == null) {
-            return null;
+    public GrabResult attachIfWithinReach(Player player, Body grabberBody, Body grabbedBody, PlayerBodyPart playerBodyPart) {
+        ConstBodyLockInterface lockInterface = world.getJoltBridge().getBodyLockInterface();
+
+        int grabberBodyId = getJoltBodyId(grabberBody);
+        int grabbedBodyId = getJoltBodyId(grabbedBody);
+
+        RVec3 worldGrabPoint;
+        Quat grabberRotation;
+
+        try (BodyLockRead lock = new BodyLockRead(lockInterface, grabberBodyId)) {
+            ConstBody body = lock.getBody();
+            if (body == null)
+                return null;
+
+            worldGrabPoint = getBodyPartGrabPointWorld(body, playerBodyPart, PlayerBodyDataStore.playerData.get(player.getUUID()).getPlayerScale());
+            grabberRotation = body.getRotation();
         }
 
-        ConstBodyLockInterface lockInterface = physicsSystem.getBodyLockInterface();
+        List<ShapeIntersection> intersections = findInstantGrabCandidates(player, worldGrabPoint, grabberRotation);
 
-        int grabberBodyId = grabberBody.getBodyId();
-        int grabbedBodyId = grabbedBody.getBodyId();
-        RVec3 worldGrabPoint = getBodyPartGrabPointWorld(grabberBody, playerBodyPart, PlayerBodyDataStore.playerData.get(player.getUUID()).getPlayerScale());
-
-        List<VxPhysicsIntersector.IntersectShapeResult> intersections = findInstantGrabCandidates(player, grabberBody, worldGrabPoint);
-
-        for (VxPhysicsIntersector.IntersectShapeResult intersection : intersections) {
+        for (ShapeIntersection intersection : intersections) {
             if (intersection.bodyId() != grabbedBodyId) {
                 continue;
             }
 
             int[] bodyIds = new int[]{grabberBodyId, grabbedBodyId};
             try (BodyLockMultiWrite lock = new BodyLockMultiWrite(lockInterface, bodyIds)) {
-                Body grabberJoltBody = lock.getBody(0);
-                Body grabbedJoltBody = lock.getBody(1);
+                com.github.stephengold.joltjni.Body grabberJoltBody = lock.getBody(0);
+                com.github.stephengold.joltjni.Body grabbedJoltBody = lock.getBody(1);
 
                 if (!grabbedJoltBody.isInBroadPhase())
                     continue;
@@ -401,19 +426,20 @@ public class GrabInteraction {
         return null;
     }
 
-    public void applyPullForce(Player player, VxBody grabberBody, VxBody grabbedBody, PlayerBodyPart playerBodyPart) {
-        PhysicsSystem physicsSystem = world.getPhysicsSystem();
-        if (physicsSystem == null) return;
+    public void applyPullForce(Player player, Body grabberBody, Body grabbedBody, PlayerBodyPart playerBodyPart) {
+        JoltBridge joltBridge = world.getJoltBridge();
 
-        BodyInterface bodyInterface = physicsSystem.getBodyInterfaceNoLock();
-        ConstBodyLockInterface lockInterface = physicsSystem.getBodyLockInterface();
+        BodyInterface bodyInterface = joltBridge.getBodyInterfaceNoLock();
+        ConstBodyLockInterface lockInterface = joltBridge.getBodyLockInterface();
+
+        int grabbedBodyId = getJoltBodyId(grabbedBody);
 
         // Lock the body for modification.
-        try (BodyLockMultiWrite lock = new BodyLockMultiWrite(lockInterface, grabberBody.getBodyId(), grabbedBody.getBodyId())) {
-            Body grabberJoltBody = lock.getBody(0);
-            Body grabbedJoltBody = lock.getBody(1);
+        try (BodyLockMultiWrite lock = new BodyLockMultiWrite(lockInterface, getJoltBodyId(grabberBody), grabbedBodyId)) {
+            com.github.stephengold.joltjni.Body grabberJoltBody = lock.getBody(0);
+            com.github.stephengold.joltjni.Body grabbedJoltBody = lock.getBody(1);
 
-            bodyInterface.activateBody(grabbedBody.getBodyId());
+            bodyInterface.activateBody(grabbedBodyId);
 
             // Only apply forces to valid, dynamic (simulated) objects.
             if (grabbedJoltBody.isInBroadPhase() && grabbedJoltBody.isDynamic()) {
@@ -458,7 +484,7 @@ public class GrabInteraction {
         }
     }
 
-    public boolean updatePullState(Player player, VxBody grabberBody, VxBody grabbedBody, PlayerBodyPart playerBodyPart) {
+    public boolean updatePullState(Player player, Body grabberBody, Body grabbedBody, PlayerBodyPart playerBodyPart) {
         VRPoseHistory historicalPoses = ProviderRegistry.getVrPlayerDataProvider().getPoseHistory(player);
         if (historicalPoses == null)
             return false;
@@ -475,12 +501,12 @@ public class GrabInteraction {
         }
 
         // current hand/controller position
-        RVec3 handPosition = grabberBody.getTransform().getTranslation();
+        net.minecraft.world.phys.Vec3 handPosition = Conversions.toMinecraft(grabberBody.getPosition());
 
         // direction from grabbed object to hand
-        RVec3 pullDirection = Op.minus(handPosition, grabbedBody.getTransform().getTranslation()).normalized();
+        net.minecraft.world.phys.Vec3 pullDirection = handPosition.subtract(Conversions.toMinecraft(grabbedBody.getPosition())).normalize();
 
-        double pullAmount = handMovement.normalize().dot(VxConversions.toMinecraft(pullDirection));
+        double pullAmount = handMovement.normalize().dot(pullDirection);
 
         if (pullAmount > PULL_THRESHOLD) {
             if (grabbedBody instanceof IGrabbable grabbableBody) {
@@ -502,7 +528,7 @@ public class GrabInteraction {
      * @param playerBodyPartData the player's body part data
      * @return {@code true} if the body was successfully released, {@code false} otherwise
      */
-    public boolean release(Player player, VxBody grabberBody, VxBody grabbedBody, PlayerBodyPart playerBodyPart, PlayerBodyPartData playerBodyPartData) {
+    public boolean release(Player player, Body grabberBody, Body grabbedBody, PlayerBodyPart playerBodyPart, PlayerBodyPartData playerBodyPartData) {
         if (grabberBody == null || grabbedBody == null) {
             return true; // bodies no longer exists, returning true, so PlayerBodyManager remove grab data from datastore
         }
@@ -514,14 +540,16 @@ public class GrabInteraction {
             }
         }
 
-        if (world.getBodyPairIgnoreHandler().isPairIgnored(grabberBody.getBodyId(), grabbedBody.getBodyId())) {
-            world.getBodyPairIgnoreHandler().removeIgnorePair(grabberBody.getBodyId(), grabbedBody.getBodyId()); // todo: remove after distance from bodies are big enough to not collide
+        // todo: stop ignoring collisions between grabber and grabbed bodies once Interactivity supports body pairs ignoring
+
+        UUID constraintId = playerBodyPartData.grabData().constraintId();
+        boolean isGrabConstraint = constraintId != null;
+
+        if (isGrabConstraint) {
+            Constraint<?> constraint = world.getConstraintManager().getConstraint(constraintId);
+            if (constraint != null)
+                world.getConstraintManager().removeConstraint(constraint);
         }
-
-        boolean isGrabConstraint = playerBodyPartData.grabData().constraintId() != null;
-
-        if (isGrabConstraint)
-            world.getConstraintManager().removeConstraint(playerBodyPartData.grabData().constraintId());
 
         if (grabbedBody instanceof IGrabbable grabbableBody) {
             grabbableBody.onRelease(player, grabberBody, playerBodyPart, isGrabConstraint);
@@ -536,7 +564,6 @@ public class GrabInteraction {
      *
      * @return is any body around player can be grabbed.
      */
-    @Environment(EnvType.CLIENT)
     public static boolean canGrabClient(PlayerBodyPart playerBodyPart) {
         // todo: rework using approximate body shapes instead center distance
         if (ClientPlayerBodyDataStore.currentPose == null)
@@ -553,8 +580,8 @@ public class GrabInteraction {
 
             Vector3f targetPos = controllerPos.add(offset);
 
-            for (Integer bodyIndex : VelthoricClientUtils.bodiesAround(targetPos.x, targetPos.y, targetPos.z, GRAB_RADIUS)) {
-                if (!ClientPlayerBodyDataStore.playerControlledBodies.contains(bodyIndex)) {
+            for (Body body : InteractivityClientUtils.bodiesAround(targetPos.x, targetPos.y, targetPos.z, GRAB_RADIUS)) {
+                if (!ClientPlayerBodyDataStore.isLocalPlayerBody(body)) {
                     return true;
                 }
             }
@@ -563,23 +590,8 @@ public class GrabInteraction {
         return false;
     }
 
-    @Nullable
-    private RVec3 getBodyPartGrabPointWorld(ConstBodyLockInterface lockInterface, int bodyId, PlayerBodyPart playerBodyPart, float scale) {
-        try (BodyLockRead lock = new BodyLockRead(lockInterface, bodyId)) {
-            ConstBody body = lock.getBody();
-            if (body == null)
-                return null;
-
-            return getBodyPartGrabPointWorld(body, playerBodyPart, scale);
-        }
-    }
-
-    private RVec3 getBodyPartGrabPointWorld(VxBody body, PlayerBodyPart playerBodyPart, float scale) {
-        return getBodyPartGrabPointWorld(body.getTransform(), playerBodyPart, scale);
-    }
-
-    private RVec3 getBodyPartGrabPointWorld(VxTransform transform, PlayerBodyPart playerBodyPart, float scale) {
-        return PlayerBodyPartTransforms.getGrabPointRotatedWorld(transform.getTranslation(), transform.getRotation(), playerBodyPart, scale);
+    private int getJoltBodyId(Body body) {
+        return world.getBodyManager().getJoltBodyId(body);
     }
 
     private RVec3 getBodyPartGrabPointWorld(ConstBody body, PlayerBodyPart playerBodyPart, float scale) {

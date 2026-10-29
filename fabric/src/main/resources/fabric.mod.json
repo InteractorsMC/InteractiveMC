@@ -1,39 +1,40 @@
 {
   "schemaVersion": 1,
-  "id": "${id}",
+  "id": "${mod_id}",
   "version": "${version}",
-  "name": "${name}",
+  "name": "${mod_name}",
   "description": "${description}",
   "authors": [
-    "${authors}"
+    "${mod_author}"
   ],
   "contact": {
     "sources": "${sources}",
     "issues": "${sources}/issues"
   },
   "license": "${license}",
-  "icon": "${id}.png",
+  "icon": "${mod_id}.png",
   "environment": "*",
   "entrypoints": {
-    "main": [
+    "client": [
+      "net.timtaran.interactivemc.fabric.InteractiveMCFabric"
+    ],
+    "server": [
       "net.timtaran.interactivemc.fabric.InteractiveMCFabric"
     ],
     "modmenu": [
       "net.timtaran.interactivemc.compat.ModMenuIntegration"
     ]
   },
+  "accessWidener": "${mod_id}.accesswidener",
   "mixins": [
-    "interactivemc.mixins.json",
-    "interactivemc.vivecraft.mixins.json"
+    "${mod_id}.vivecraft.mixins.json"
   ],
   "depends": {
     "fabricloader": ">=${fabric_loader_version}",
     "minecraft": "~${minecraft_version}",
-    "java": ">=21",
-    "architectury": ">=${architectury_api_version}",
-    "yet_another_config_lib_v3": ">=${yacl_version}",
-    "velthoric": ">=${velthoric_version}",
-    "fabric-api": "*"
+    "java": ">=${java_version}",
+    "fabric-api": "*",
+    "interactivity": ">=${interactivity_version}"
   },
   "suggests": {
     "vivecraft": ">=${vivecraft_version}",

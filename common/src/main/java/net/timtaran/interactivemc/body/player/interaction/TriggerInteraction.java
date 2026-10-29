@@ -7,7 +7,7 @@ package net.timtaran.interactivemc.body.player.interaction;
 import net.minecraft.world.entity.player.Player;
 import net.timtaran.interactivemc.body.player.PlayerBodyPart;
 import net.timtaran.interactivemc.body.type.IGrabbable;
-import net.xmx.velthoric.core.body.VxBody;
+import org.clwn.interactivity.api.physics.body.Body;
 
 /**
  * Handles the logic for trigger interactions.
@@ -18,7 +18,7 @@ public class TriggerInteraction {
     public TriggerInteraction() {
     }
 
-    public void updateGrabState(Player player, VxBody grabbedBody, PlayerBodyPart playerBodyPart, TriggerState triggerState) {
+    public void updateGrabState(Player player, Body grabbedBody, PlayerBodyPart playerBodyPart, TriggerState triggerState) {
         if (grabbedBody instanceof IGrabbable grabbable) {
             grabbable.onTriggerStateUpdate(player, playerBodyPart, triggerState);
         }

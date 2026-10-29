@@ -49,3 +49,8 @@ bin/
 local.properties
 
 .refact
+### InteractiveMC ###
+runs
+
+# Locally built Interactivity, temporary until it's available on Modrinth
+libs/

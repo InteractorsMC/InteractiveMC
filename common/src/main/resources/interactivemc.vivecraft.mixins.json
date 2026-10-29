@@ -2,6 +2,7 @@
   "required": true,
   "package": "net.timtaran.interactivemc.mixin",
   "plugin": "net.timtaran.interactivemc.bridge.vr.vivecraft.MixinVivecraftPlugin",
+  "refmap": "${mod_id}.refmap.json",
   "compatibilityLevel": "JAVA_21",
   "minVersion": "0.8",
   "client": [

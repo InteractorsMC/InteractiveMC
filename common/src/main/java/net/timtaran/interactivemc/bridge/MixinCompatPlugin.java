@@ -4,7 +4,7 @@
  */
 package net.timtaran.interactivemc.bridge;
 
-import net.timtaran.interactivemc.util.Platform;
+import net.timtaran.interactivemc.util.platform.Services;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
@@ -31,7 +31,7 @@ public abstract class MixinCompatPlugin implements IMixinConfigPlugin {
 
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        return Platform.isModLoaded(getModId());
+        return Services.PLATFORM.isModLoading(getModId());
     }
 
     @Override

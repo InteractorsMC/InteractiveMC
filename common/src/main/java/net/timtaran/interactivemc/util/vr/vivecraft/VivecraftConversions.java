@@ -1,7 +1,5 @@
 package net.timtaran.interactivemc.util.vr.vivecraft;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
 import net.timtaran.interactivemc.body.player.PlayerBodyPart;
 import net.timtaran.interactivemc.util.vr.data.VRBodyPartDataImpl;
 import net.timtaran.interactivemc.util.vr.data.VRPoseImpl;
@@ -13,7 +11,6 @@ import org.vivecraft.client_vr.provider.ControllerType;
 public class VivecraftConversions {
     private VivecraftConversions() {}
 
-    @Environment(EnvType.CLIENT)
     public static PlayerBodyPart controllerTypeToPlayerBodyPart(ControllerType hand) {
         return switch (hand) {
             case RIGHT -> VRClientAPI.instance().isLeftHanded() ? PlayerBodyPart.OFF_HAND : PlayerBodyPart.MAIN_HAND;

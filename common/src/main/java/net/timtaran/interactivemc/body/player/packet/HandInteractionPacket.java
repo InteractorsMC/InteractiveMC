@@ -4,9 +4,9 @@
  */
 package net.timtaran.interactivemc.body.player.packet;
 
+import net.minecraft.network.FriendlyByteBuf;
 import net.timtaran.interactivemc.body.player.PlayerBodyPart;
-import net.xmx.velthoric.network.IVxNetPacket;
-import net.xmx.velthoric.network.VxByteBuf;
+import org.clwn.interactivity.api.network.NetworkPacket;
 
 /**
  * Base class for packets that involve player body parts interactions.
@@ -16,7 +16,7 @@ import net.xmx.velthoric.network.VxByteBuf;
  *
  * @author timtaran
  */
-public abstract class HandInteractionPacket implements IVxNetPacket {
+public abstract class HandInteractionPacket implements NetworkPacket {
     /**
      * The body part that is performing this interaction.
      */
@@ -37,7 +37,7 @@ public abstract class HandInteractionPacket implements IVxNetPacket {
      * @param buf the buffer to write to
      */
     @Override
-    public void encode(VxByteBuf buf) {
+    public void encode(FriendlyByteBuf buf) {
         buf.writeEnum(playerBodyPart);
     }
 

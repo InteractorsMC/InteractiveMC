@@ -4,13 +4,12 @@
  */
 package net.timtaran.interactivemc.bridge.vr.vivecraft;
 
-import dev.architectury.platform.Platform;
-import net.fabricmc.api.EnvType;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.timtaran.interactivemc.bridge.vr.VRPlayerDataProvider;
 import net.timtaran.interactivemc.init.registry.ViveRegistry;
+import net.timtaran.interactivemc.util.platform.Services;
 import net.timtaran.interactivemc.util.vr.VRPoseHistory;
 import net.timtaran.interactivemc.util.vr.VRPoseHistoryImpl;
 import net.timtaran.interactivemc.util.vr.data.VRPose;
@@ -28,7 +27,7 @@ public class VivecraftVRPlayerDataProvider implements VRPlayerDataProvider {
     private final VRPoseHistoryImpl poseHistory = new VRPoseHistoryImpl();
 
     public VivecraftVRPlayerDataProvider() {
-        if (Platform.getEnv() == EnvType.CLIENT) {
+        if (Services.PLATFORM.isClientEnvironment()) {
             ViveRegistry.registerClient();
         }
     }
@@ -61,7 +60,7 @@ public class VivecraftVRPlayerDataProvider implements VRPlayerDataProvider {
             playerScale = vivePlayer.heightScale * vivePlayer.worldScale;
         }
 
-        if (Platform.getEnv() == EnvType.CLIENT) {
+        if (Services.PLATFORM.isClientEnvironment()) {
             if (player instanceof LocalPlayer) {
                 vrPose = VRClientAPI.instance().getWorldRenderPose();
                 playerScale = VRClientAPI.instance().getWorldScale() * AutoCalibration.getPlayerHeight() / 1.52F;

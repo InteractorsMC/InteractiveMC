@@ -4,5 +4,8 @@
   "interactivemc.key.otrigger": "Триггер второй руки",
   "interactivemc.key.otouch": "Касание триггера второй руки",
   "interactivemc.key.mgrab": "Хват основной рукой",
-  "interactivemc.key.ograb": "Хват второй рукой"
+  "interactivemc.key.ograb": "Хват второй рукой",
+  "interactivemc.midnightconfig.title": "InteractiveMC",
+  "interactivemc.midnightconfig.category.client": "Клиент",
+  "interactivemc.midnightconfig.testValue": "Тестовое значение"
 }

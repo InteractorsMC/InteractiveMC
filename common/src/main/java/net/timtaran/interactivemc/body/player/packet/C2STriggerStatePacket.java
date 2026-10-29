@@ -5,13 +5,15 @@
 package net.timtaran.interactivemc.body.player.packet;
 
 
-import dev.architectury.networking.NetworkManager;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 import net.timtaran.interactivemc.body.player.PlayerBodyManager;
 import net.timtaran.interactivemc.body.player.PlayerBodyPart;
 import net.timtaran.interactivemc.body.player.interaction.TriggerState;
-import net.xmx.velthoric.core.physics.world.VxPhysicsWorld;
-import net.xmx.velthoric.network.VxByteBuf;
+import net.timtaran.interactivemc.util.InteractiveMCIdentifier;
+import org.clwn.interactivity.api.network.PacketContext;
+import org.clwn.interactivity.api.physics.world.ServerPhysicsWorld;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Client-to-Server packet for updating the player's trigger state.
@@ -19,6 +21,8 @@ import net.xmx.velthoric.network.VxByteBuf;
  * @author timtaran
  */
 public class C2STriggerStatePacket extends HandInteractionPacket {
+    public static final ResourceLocation IDENTIFIER = InteractiveMCIdentifier.get("trigger_state");
+
     /**
      * The new trigger state to set.
      */
@@ -35,7 +39,8 @@ public class C2STriggerStatePacket extends HandInteractionPacket {
         this.triggerState = triggerState;
     }
 
-    public void encode(VxByteBuf buf) {
+    @Override
+    public void encode(FriendlyByteBuf buf) {
         super.encode(buf);
         buf.writeEnum(triggerState);
     }
@@ -50,6 +55,11 @@ public class C2STriggerStatePacket extends HandInteractionPacket {
         return new C2STriggerStatePacket(buf.readEnum(PlayerBodyPart.class), buf.readEnum(TriggerState.class));
     }
 
+    @Override
+    public ResourceLocation getIdentifier() {
+        return IDENTIFIER;
+    }
+
     /**
      * Handles the trigger state update packet on the server side.
      * <p>
@@ -59,10 +69,12 @@ public class C2STriggerStatePacket extends HandInteractionPacket {
      * @param context the packet context containing the player and network info
      */
     @Override
-    public void handle(NetworkManager.PacketContext context) {
-        VxPhysicsWorld physicsWorld = VxPhysicsWorld.get(context.getPlayer().level().dimension());
+    public void handle(@Nullable PacketContext context) {
+        if (context == null) return;
+
+        ServerPhysicsWorld physicsWorld = PlayerBodyManager.getPhysicsWorld(context.player().level());
         if (physicsWorld != null)
-            physicsWorld.execute(() -> PlayerBodyManager.get(physicsWorld).updateTriggerState(context.getPlayer(), getPlayerBodyPart(), triggerState));
+            physicsWorld.execute(() -> PlayerBodyManager.get(physicsWorld).updateTriggerState(context.player(), getPlayerBodyPart(), triggerState));
 
     }
 }

@@ -8,19 +8,16 @@ import com.github.stephengold.joltjni.*;
 import com.github.stephengold.joltjni.enumerate.EMotionType;
 import com.github.stephengold.joltjni.readonly.QuatArg;
 import com.github.stephengold.joltjni.readonly.RVec3Arg;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
 import net.minecraft.world.entity.player.Player;
 import net.timtaran.interactivemc.body.player.PlayerBodyPart;
 import net.timtaran.interactivemc.body.player.interaction.TriggerState;
 import net.timtaran.interactivemc.body.type.GrabPoint;
 import net.timtaran.interactivemc.body.type.IGrabbable;
-import net.xmx.velthoric.core.body.VxBody;
-import net.xmx.velthoric.core.body.VxBodyType;
-import net.xmx.velthoric.core.body.factory.VxRigidBodyFactory;
-import net.xmx.velthoric.core.body.shape.VxBoxShape;
-import net.xmx.velthoric.core.physics.VxPhysicsLayers;
-import net.xmx.velthoric.core.physics.world.VxPhysicsWorld;
+import org.clwn.interactivity.api.physics.ObjectLayer;
+import org.clwn.interactivity.api.physics.body.Body;
+import org.clwn.interactivity.api.physics.body.BodyType;
+import org.clwn.interactivity.api.physics.body.RigidBodyFactory;
+import org.clwn.interactivity.api.physics.world.PhysicsWorld;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
@@ -28,36 +25,26 @@ import java.util.UUID;
 /**
  * Test body for debugging grab and trigger interactions.
  */
-public class TestDuckRigidBody extends VxBody implements IGrabbable {
+public class TestDuckRigidBody extends Body implements IGrabbable {
+    public static final float HALF_EXTENT = 0.2f;
 
     /**
-     * Server-side constructor.
-     *
-     * @param type  the body type
+     * @param type         the body type
      * @param physicsWorld the physics world
-     * @param id    the unique identifier for this body
+     * @param id           the unique identifier for this body
      */
-    public TestDuckRigidBody(VxBodyType type, VxPhysicsWorld physicsWorld, UUID id) {
+    public TestDuckRigidBody(BodyType<? extends Body> type, PhysicsWorld physicsWorld, UUID id) {
         super(type, physicsWorld, id);
     }
 
-    /**
-     * Client-side constructor.
-     *
-     * @param type the body type
-     * @param id   the unique identifier for this body
-     */
-    @Environment(EnvType.CLIENT)
-    public TestDuckRigidBody(VxBodyType type, UUID id) {
-        super(type, id);
-    }
-
-    public static int createJoltBody(VxBody body, VxRigidBodyFactory factory) {
-        VxBoxShape shape = new VxBoxShape(new Vec3(0.2f, 0.2f, 0.2f));
-        try (BodyCreationSettings bcs = new BodyCreationSettings()) {
+    public static int createJoltBody(Body body, RigidBodyFactory factory) {
+        try (
+                ShapeSettings shapeSettings = new BoxShapeSettings(new Vec3(HALF_EXTENT, HALF_EXTENT, HALF_EXTENT));
+                BodyCreationSettings bcs = new BodyCreationSettings()
+        ) {
             bcs.setMotionType(EMotionType.Dynamic);
-            bcs.setObjectLayer(VxPhysicsLayers.MOVING);
-            return factory.create(shape, bcs);
+            bcs.setObjectLayer(ObjectLayer.MOVING.getValue());
+            return factory.create(shapeSettings, bcs);
         }
     }
 
@@ -77,7 +64,7 @@ public class TestDuckRigidBody extends VxBody implements IGrabbable {
     }
 
     @Override
-    public void onGrab(Player player, VxBody grabberBody, PlayerBodyPart bodyPart, boolean isAttached) {
+    public void onGrab(Player player, Body grabberBody, PlayerBodyPart bodyPart, boolean isAttached) {
         System.out.println("on grab: " + isAttached);
     }
 
@@ -88,7 +75,7 @@ public class TestDuckRigidBody extends VxBody implements IGrabbable {
     }
 
     @Override
-    public void onRelease(Player player, VxBody grabberBody, PlayerBodyPart bodyPart, boolean isAttached) {
+    public void onRelease(Player player, Body grabberBody, PlayerBodyPart bodyPart, boolean isAttached) {
         System.out.println("on release");
     }
 

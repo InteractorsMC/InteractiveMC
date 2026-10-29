@@ -5,6 +5,7 @@
 package net.timtaran.interactivemc.init;
 
 import com.mojang.logging.LogUtils;
+import eu.midnightdust.lib.config.MidnightConfig;
 import net.timtaran.interactivemc.init.registry.*;
 import net.timtaran.interactivemc.network.PacketRegistry;
 import org.slf4j.Logger;
@@ -20,12 +21,14 @@ public class InteractiveMC {
 
     /**
      * Called during the common initialization phase (Server and Client).
-     * Initializes registries, packets, and loads native libraries.
+     * Initializes registries and packets.
+     * <p>
+     * Must be called after Interactivity is initialized.
      */
     public static void onInit() {
         LOGGER.info("Initializing InteractiveMC");
 
-        InteractiveMCConfig.load();
+        MidnightConfig.init(MOD_ID, InteractiveMCConfig.class);
 
         ProviderRegistry.loadVRProviders();
 

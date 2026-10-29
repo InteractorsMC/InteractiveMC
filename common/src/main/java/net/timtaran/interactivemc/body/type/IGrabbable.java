@@ -6,12 +6,10 @@ package net.timtaran.interactivemc.body.type;
 
 import com.github.stephengold.joltjni.readonly.QuatArg;
 import com.github.stephengold.joltjni.readonly.RVec3Arg;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
 import net.minecraft.world.entity.player.Player;
 import net.timtaran.interactivemc.body.player.PlayerBodyPart;
 import net.timtaran.interactivemc.body.player.interaction.TriggerState;
-import net.xmx.velthoric.core.body.VxBody;
+import org.clwn.interactivity.api.physics.body.Body;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -74,7 +72,7 @@ public interface IGrabbable { // todo: separate into IGrabbable for getGrabPoint
      * @param bodyPart    player body part grabbing the body
      * @param isAttached  {@code true} if the body is attached to the player body part, {@code false} otherwise
      */
-    default void onGrab(Player player, VxBody grabberBody, PlayerBodyPart bodyPart, boolean isAttached) {
+    default void onGrab(Player player, Body grabberBody, PlayerBodyPart bodyPart, boolean isAttached) {
     }
 
     /**
@@ -86,7 +84,6 @@ public interface IGrabbable { // todo: separate into IGrabbable for getGrabPoint
      * @param bodyPart     player body part grabbing the body
      * @param isAttached   {@code true} if the body is attached, {@code false} if being pulled
      */
-    @Environment(EnvType.CLIENT)
     default void onGrabClient(Player player, PlayerBodyPart bodyPart, boolean isAttached) {
     }
 
@@ -97,7 +94,6 @@ public interface IGrabbable { // todo: separate into IGrabbable for getGrabPoint
      * @param bodyPart   player body part that was grabbing the body
      * @param isAttached {@code true} if the body was attached, {@code false} if it was being pulled
      */
-    @Environment(EnvType.CLIENT)
     default void onReleaseClient(Player player, PlayerBodyPart bodyPart, boolean isAttached) {
     }
 
@@ -120,7 +116,7 @@ public interface IGrabbable { // todo: separate into IGrabbable for getGrabPoint
      * @param bodyPart    player body part releasing the body
      * @param isAttached  {@code true} if the body was attached to the player body part, {@code false} otherwise
      */
-    default void onRelease(Player player, VxBody grabberBody, PlayerBodyPart bodyPart, boolean isAttached) {
+    default void onRelease(Player player, Body grabberBody, PlayerBodyPart bodyPart, boolean isAttached) {
     }
 
     /**

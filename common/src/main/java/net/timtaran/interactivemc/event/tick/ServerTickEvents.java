@@ -4,7 +4,6 @@
  */
 package net.timtaran.interactivemc.event.tick;
 
-import dev.architectury.event.events.common.TickEvent;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.timtaran.interactivemc.body.player.PlayerBodyManager;
@@ -13,19 +12,21 @@ import net.timtaran.interactivemc.body.player.store.PlayerBodyDataStore;
 import net.timtaran.interactivemc.init.registry.ProviderRegistry;
 import net.timtaran.interactivemc.util.vr.VRPoseHistoryImpl;
 import net.timtaran.interactivemc.util.vr.data.VRPose;
-import net.xmx.velthoric.core.physics.world.VxPhysicsWorld;
+import org.clwn.interactivity.api.physics.world.ServerPhysicsWorld;
 
 public class ServerTickEvents {
     private ServerTickEvents() {
     }
 
     /**
-     * Initializes and registers all server tick event listeners.
+     * Called by the platform at the end of every server level tick.
+     *
+     * @param level the server level
      */
-    public static void init() {
-        TickEvent.Server.SERVER_LEVEL_POST.register(ServerTickEvents::vrPoseHistorian);
-        TickEvent.Server.SERVER_LEVEL_POST.register(ServerTickEvents::bodyPullHandler);
-        TickEvent.Server.SERVER_LEVEL_POST.register(ServerTickEvents::playerScaleHandler);
+    public static void onLevelTickPost(ServerLevel level) {
+        vrPoseHistorian(level);
+        bodyPullHandler(level);
+        playerScaleHandler(level);
     }
 
     private static void vrPoseHistorian(ServerLevel level) {
@@ -47,7 +48,7 @@ public class ServerTickEvents {
      * @param level the server level
      */
     private static void bodyPullHandler(ServerLevel level) {
-        VxPhysicsWorld physicsWorld = VxPhysicsWorld.get(level.dimension());
+        ServerPhysicsWorld physicsWorld = PlayerBodyManager.getPhysicsWorld(level);
         if (physicsWorld == null) return;
 
         physicsWorld.execute(() -> {
@@ -71,7 +72,9 @@ public class ServerTickEvents {
             if (vrPlayerData == null) return;
 
             if (PlayerBodyDataStore.playerData.get(player.getUUID()).isScaleUpdateRequired(vrPlayerData.getPlayerScale())) {
-                VxPhysicsWorld physicsWorld = VxPhysicsWorld.get(player.level().dimension());
+                ServerPhysicsWorld physicsWorld = PlayerBodyManager.getPhysicsWorld(player.level());
+                if (physicsWorld == null) continue;
+
                 physicsWorld.execute(() ->
                         PlayerBodyManager.get(physicsWorld).spawnPlayer(player));
             }

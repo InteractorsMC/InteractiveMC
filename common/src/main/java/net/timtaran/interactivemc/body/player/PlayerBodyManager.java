@@ -5,14 +5,11 @@
 package net.timtaran.interactivemc.body.player;
 
 import com.github.stephengold.joltjni.*;
-import com.github.stephengold.joltjni.enumerate.EActivation;
 import com.github.stephengold.joltjni.enumerate.EAxis;
 import com.github.stephengold.joltjni.enumerate.EConstraintSpace;
-import com.github.stephengold.joltjni.enumerate.EMotionType;
+import com.github.stephengold.joltjni.enumerate.EMotorState;
 import com.github.stephengold.joltjni.operator.Op;
 import com.github.stephengold.joltjni.readonly.Vec3Arg;
-import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
-import it.unimi.dsi.fastutil.ints.IntSet;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
@@ -26,15 +23,14 @@ import net.timtaran.interactivemc.body.player.data.PlayerBodyPartData;
 import net.timtaran.interactivemc.body.player.store.PlayerBodyDataStore;
 import net.timtaran.interactivemc.init.InteractiveMC;
 import net.timtaran.interactivemc.init.registry.BodyRegistry;
-import net.timtaran.interactivemc.network.Networking;
-import net.xmx.velthoric.core.body.VxBody;
-import net.xmx.velthoric.core.body.VxRemovalReason;
-import net.xmx.velthoric.core.body.server.VxServerBodyManager;
-import net.xmx.velthoric.core.constraint.VxConstraint;
-import net.xmx.velthoric.core.physics.VxJoltBridge;
-import net.xmx.velthoric.core.physics.world.VxPhysicsWorld;
-import net.xmx.velthoric.math.VxConversions;
-import net.xmx.velthoric.math.VxTransform;
+import org.clwn.interactivity.api.InteractivityAPI;
+import org.clwn.interactivity.api.physics.body.Body;
+import org.clwn.interactivity.api.physics.body.BodyManager;
+import org.clwn.interactivity.api.physics.body.RemovalReason;
+import org.clwn.interactivity.api.physics.constraint.ConstraintType;
+import org.clwn.interactivity.api.physics.world.PhysicsWorld;
+import org.clwn.interactivity.api.physics.world.ServerPhysicsWorld;
+import org.clwn.interactivity.api.util.math.Conversions;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.EnumMap;
@@ -57,26 +53,28 @@ import java.util.concurrent.ConcurrentHashMap;
  * @author timtaran
  */
 public class PlayerBodyManager {
-    private static final ConcurrentHashMap<VxPhysicsWorld, PlayerBodyManager> managers = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<ServerPhysicsWorld, PlayerBodyManager> managers = new ConcurrentHashMap<>();
 
-    private final VxPhysicsWorld world;
+    private final ServerPhysicsWorld world;
     private final GrabInteraction grabInteraction;
     private final TriggerInteraction triggerInteraction;
 
-    private PlayerBodyManager(VxPhysicsWorld world) {
+    private PlayerBodyManager(ServerPhysicsWorld world) {
         this.world = world;
         this.grabInteraction = new GrabInteraction(world, this);
         this.triggerInteraction = new TriggerInteraction();
     }
 
     /**
-     * Gets the PlayerBodyManager for the given level.
+     * Gets the server physics world of the given level.
      *
      * @param level the level
-     * @return the manager for that level's physics world
+     * @return the physics world, or {@code null} if the level has none
      */
-    public static PlayerBodyManager get(Level level) {
-        return get(VxPhysicsWorld.get(level.dimension()));
+    @Nullable
+    public static ServerPhysicsWorld getPhysicsWorld(Level level) {
+        PhysicsWorld world = InteractivityAPI.getInstance().getPhysicsPipeline().getPhysicsWorld(level);
+        return world instanceof ServerPhysicsWorld serverWorld ? serverWorld : null;
     }
 
     /**
@@ -85,7 +83,7 @@ public class PlayerBodyManager {
      * @param world the physics world
      * @return the manager for that world
      */
-    public static PlayerBodyManager get(VxPhysicsWorld world) {
+    public static PlayerBodyManager get(ServerPhysicsWorld world) {
         return managers.computeIfAbsent(world, PlayerBodyManager::new);
     }
 
@@ -102,70 +100,87 @@ public class PlayerBodyManager {
         System.out.println("player scale: " + playerScale);
         Vec3 halfExtents = Op.star(Op.star(0.5f, size), playerScale);
 
-        VxTransform transform = new VxTransform(
-                VxConversions.toJolt(player.position().add(partType.getLocalPivot().multiply(playerScale, playerScale, playerScale)).add(new net.minecraft.world.phys.Vec3(0, 2, 0))),
-                new Quat()
-        );
+        RVec3 position = Conversions.toJolt(player.position().add(partType.getLocalPivot().multiply(playerScale, playerScale, playerScale)).add(new net.minecraft.world.phys.Vec3(0, 2, 0)));
+        Quat rotation = new Quat();
 
-        PlayerBodyPartRigidBody bodyPart = world.getBodyManager().createBody(
+        BodyManager bodyManager = world.getBodyManager();
+
+        PlayerBodyPartRigidBody bodyPart = bodyManager.spawnBody(
                 BodyRegistry.PLAYER_BODY_PART,
-                transform,
-                EMotionType.Dynamic,
-                EActivation.Activate,
-                body -> {
-                    body.setServerData(PlayerBodyPartRigidBody.DATA_HALF_EXTENTS, halfExtents);
-                    body.setServerData(PlayerBodyPartRigidBody.DATA_PLAYER_ID, player.getUUID());
-                    body.setServerData(PlayerBodyPartRigidBody.DATA_BODY_PART, partType);
-                }
+                position,
+                rotation,
+                body -> body.setBodyPartData(halfExtents, partType, player.getUUID())
         );
 
-        PlayerBodyPartGhostRigidBody bodyPartGhost = world.getBodyManager().createBody(
+        PlayerBodyPartGhostRigidBody bodyPartGhost = bodyManager.spawnBody(
                 BodyRegistry.PLAYER_BODY_PART_GHOST,
-                transform,
-                EMotionType.Kinematic,
-                EActivation.Activate,
-                body -> {
-                    body.setServerData(PlayerBodyPartGhostRigidBody.DATA_HALF_EXTENTS, halfExtents);
-                    body.setServerData(PlayerBodyPartGhostRigidBody.DATA_PLAYER_ID, player.getUUID());
-                    body.setServerData(PlayerBodyPartGhostRigidBody.DATA_BODY_PART, partType);
+                position,
+                rotation,
+                body -> body.setBodyPartData(halfExtents, partType, player.getUUID())
+        );
+
+        // The constraint is created once both bodies are added to the simulation.
+        world.getConstraintManager().createConstraint(
+                bodyPartGhost,
+                bodyPart,
+                ConstraintType.SIX_DOF,
+                settings -> {
+                    settings.setSpace(EConstraintSpace.LocalToBodyCom);
+
+                    settings.setPosition1(new RVec3());
+                    settings.setPosition2(new RVec3());
+
+                    settings.setAxisX1(new Vec3(1f, 0f, 0f));
+                    settings.setAxisY1(new Vec3(0f, 1f, 0f));
+                    settings.setAxisX2(new Vec3(1f, 0f, 0f));
+                    settings.setAxisY2(new Vec3(0f, 1f, 0f));
+
+                    settings.setLimitedAxis(EAxis.TranslationX, -0.5f, 0.5f);
+                    settings.setLimitedAxis(EAxis.TranslationY, -0.5f, 0.5f);
+                    settings.setLimitedAxis(EAxis.TranslationZ, -0.5f, 0.5f);
+                    settings.setLimitedAxis(EAxis.RotationX, -0.5f, 0.5f);
+                    settings.setLimitedAxis(EAxis.RotationY, -0.5f, 0.5f);
+                    settings.setLimitedAxis(EAxis.RotationZ, -0.5f, 0.5f);
+
+                    MotorSettings linearMotor = new MotorSettings(6.0f, 1.0f, 90f / getInverseMass(bodyPart), 0f);
+                    settings.setMotorSettings(EAxis.TranslationX, linearMotor);
+                    settings.setMotorSettings(EAxis.TranslationY, linearMotor);
+                    settings.setMotorSettings(EAxis.TranslationZ, linearMotor);
+
+                    MotorSettings angularMotor = new MotorSettings(18.0f, 1.0f, 0f, 1600.0f);
+                    settings.setMotorSettings(EAxis.RotationX, angularMotor);
+                    settings.setMotorSettings(EAxis.RotationY, angularMotor);
+                    settings.setMotorSettings(EAxis.RotationZ, angularMotor);
+                },
+                constraint -> {
+                    constraint.setMotorState(EAxis.TranslationX, EMotorState.Position);
+                    constraint.setMotorState(EAxis.TranslationY, EMotorState.Position);
+                    constraint.setMotorState(EAxis.TranslationZ, EMotorState.Position);
+                    constraint.setTargetPositionCs(new Vec3(0f, 0f, 0f));
+
+                    constraint.setMotorState(EAxis.RotationX, EMotorState.Position);
+                    constraint.setMotorState(EAxis.RotationY, EMotorState.Position);
+                    constraint.setMotorState(EAxis.RotationZ, EMotorState.Position);
+
+                    constraint.setTargetOrientationCs(Quat.sIdentity());
                 }
         );
 
-        try (SixDofConstraintSettings settings = new SixDofConstraintSettings()) {
-            settings.setSpace(EConstraintSpace.LocalToBodyCom);
+        return new PlayerBodyPartData(bodyPart.getUuid(), bodyPartGhost.getUuid(), TriggerState.RELEASE, null);
+    }
 
-            settings.setPosition1(new RVec3());
-            settings.setPosition2(new RVec3());
+    /**
+     * Gets the inverse mass of a body, must be called on the physics thread.
+     *
+     * @return the inverse mass, or {@code 1} if the body is not in the simulation
+     */
+    private float getInverseMass(Body body) {
+        try (BodyLockRead lock = new BodyLockRead(world.getJoltBridge().getBodyLockInterface(), world.getBodyManager().getJoltBodyId(body))) {
+            if (!lock.succeeded())
+                return 1f;
 
-            settings.setAxisX1(new Vec3(1f, 0f, 0f));
-            settings.setAxisY1(new Vec3(0f, 1f, 0f));
-            settings.setAxisX2(new Vec3(1f, 0f, 0f));
-            settings.setAxisY2(new Vec3(0f, 1f, 0f));
-
-            settings.setLimitedAxis(EAxis.TranslationX, -0.5f, 0.5f);
-            settings.setLimitedAxis(EAxis.TranslationY, -0.5f, 0.5f);
-            settings.setLimitedAxis(EAxis.TranslationZ, -0.5f, 0.5f);
-            settings.setLimitedAxis(EAxis.RotationX, -0.5f, 0.5f);
-            settings.setLimitedAxis(EAxis.RotationY, -0.5f, 0.5f);
-            settings.setLimitedAxis(EAxis.RotationZ, -0.5f, 0.5f);
-
-            MotorSettings linearMotor = new MotorSettings(6.0f, 1.0f, 90f / (VxJoltBridge.INSTANCE.getJoltBody(world, bodyPart.getBodyId()).getMotionProperties().getInverseMass()), 0f);
-            settings.setMotorSettings(EAxis.TranslationX, linearMotor);
-            settings.setMotorSettings(EAxis.TranslationY, linearMotor);
-            settings.setMotorSettings(EAxis.TranslationZ, linearMotor);
-
-            MotorSettings angularMotor = new MotorSettings(18.0f, 1.0f, 0f, 1600.0f);
-            settings.setMotorSettings(EAxis.RotationX, angularMotor);
-            settings.setMotorSettings(EAxis.RotationY, angularMotor);
-            settings.setMotorSettings(EAxis.RotationZ, angularMotor);
-
-            // Create the constraint. It will be activated automatically once both bodies are loaded.
-            VxConstraint constraint = world.getConstraintManager().createConstraint(settings, bodyPartGhost.getPhysicsId(), bodyPart.getPhysicsId());
-            constraint.setPersistent(false);
-            bodyPartGhost.setLinkedConstraint(constraint);
+            return lock.getBody().getMotionProperties().getInverseMass();
         }
-
-        return new PlayerBodyPartData(bodyPart.getPhysicsId(), bodyPartGhost.getPhysicsId(), TriggerState.RELEASE, null);
     }
 
     /**
@@ -180,25 +195,12 @@ public class PlayerBodyManager {
         removePlayer(player);
 
         EnumMap<PlayerBodyPart, PlayerBodyPartData> playerBodies = new EnumMap<>(PlayerBodyPart.class);
-        IntSet joltBodyIds = new IntOpenHashSet();
-
-        VxServerBodyManager bodyManager = world.getBodyManager();
 
         for (PlayerBodyPart partType : PlayerBodyPart.values()) {
-            PlayerBodyPartData bodyPartData = createBodyPart(partType, player);
-            playerBodies.put(partType, bodyPartData);
-
-            joltBodyIds.add(
-                    bodyManager.getVxBody(bodyPartData.bodyPartId()).getBodyId()
-            );
-
-            joltBodyIds.add(
-                    bodyManager.getVxBody(bodyPartData.ghostBodyPartId()).getBodyId()
-            );
+            playerBodies.put(partType, createBodyPart(partType, player));
         }
 
         PlayerBodyDataStore.playersBodies.put(player.getUUID(), playerBodies);
-        PlayerBodyDataStore.playersJoltBodies.put(player.getUUID(), joltBodyIds);
     }
 
     /**
@@ -210,11 +212,9 @@ public class PlayerBodyManager {
         EnumMap<PlayerBodyPart, PlayerBodyPartData> playerBodies = PlayerBodyDataStore.playersBodies.remove(player.getUUID());
         if (playerBodies == null) return;
 
-        PlayerBodyDataStore.playersJoltBodies.remove(player.getUUID());
-
         for (PlayerBodyPartData bodyData : playerBodies.values()) {
-            world.getBodyManager().removeBody(bodyData.bodyPartId(), VxRemovalReason.DISCARD);
-            world.getBodyManager().removeBody(bodyData.ghostBodyPartId(), VxRemovalReason.DISCARD);
+            world.getBodyManager().removeBody(bodyData.bodyPartId(), RemovalReason.DISCARD);
+            world.getBodyManager().removeBody(bodyData.ghostBodyPartId(), RemovalReason.DISCARD);
             // Constraints are being removed internally in removeBody, so we don't need to worry about them here.
         }
     }
@@ -230,8 +230,8 @@ public class PlayerBodyManager {
                         return;
                     }
 
-                    VxBody grabberBody = world.getBodyManager().getVxBody(bodyPartData.bodyPartId());
-                    VxBody grabbedBody = world.getBodyManager().getVxBody(bodyPartData.grabData().grabbedBodyId());
+                    Body grabberBody = world.getBodyManager().getBody(bodyPartData.bodyPartId());
+                    Body grabbedBody = world.getBodyManager().getBody(bodyPartData.grabData().grabbedBodyId());
 
                     GrabInteraction.GrabResult grabResult = grabInteraction.attachIfWithinReach(player, grabberBody, grabbedBody, bodyPart);
 
@@ -257,8 +257,8 @@ public class PlayerBodyManager {
                         return;
                     }
 
-                    VxBody grabberBody = world.getBodyManager().getVxBody(bodyPartData.bodyPartId());
-                    VxBody grabbedBody = world.getBodyManager().getVxBody(bodyPartData.grabData().grabbedBodyId());
+                    Body grabberBody = world.getBodyManager().getBody(bodyPartData.bodyPartId());
+                    Body grabbedBody = world.getBodyManager().getBody(bodyPartData.grabData().grabbedBodyId());
 
                     grabInteraction.applyPullForce(player, grabberBody, grabbedBody, bodyPart);
                 });
@@ -275,10 +275,10 @@ public class PlayerBodyManager {
      * @param playerBodyPart  the body part to use for grabbing
      * @param isRemoteAllowed whether remote grabbing (raycast-based) is allowed if no bodies are within grab radius
      * @return the body that was grabbed, or null if no body was grabbed
-     * @see GrabInteraction#grab(Player, VxBody, PlayerBodyPart, boolean)
+     * @see GrabInteraction#grab(Player, Body, PlayerBodyPart, boolean)
      */
     @Nullable
-    public VxBody grab(Player player, PlayerBodyPart playerBodyPart, boolean isRemoteAllowed) {
+    public Body grab(Player player, PlayerBodyPart playerBodyPart, boolean isRemoteAllowed) {
         EnumMap<PlayerBodyPart, PlayerBodyPartData> playerBodies = PlayerBodyDataStore.playersBodies.get(player.getUUID());
         if (playerBodies == null)
             return null;
@@ -296,7 +296,7 @@ public class PlayerBodyManager {
         if (playerBodyPartData.grabData() != null)
             return null; // already grabbing something
 
-        VxBody body = world.getBodyManager().getVxBody(playerBodyPartData.bodyPartId());
+        Body body = world.getBodyManager().getBody(playerBodyPartData.bodyPartId());
         if (body == null) {
             throw new IllegalStateException(
                     "Body not found for body part " + playerBodyPart + " of player " + player.getUUID()
@@ -334,12 +334,12 @@ public class PlayerBodyManager {
             )
                 return;
 
-            VxBody grabberBody = world.getBodyManager().getVxBody(playerBodyPartData.bodyPartId());
+            Body grabberBody = world.getBodyManager().getBody(playerBodyPartData.bodyPartId());
             if (grabberBody == null) {
                 return;
             }
 
-            VxBody grabbedBody = world.getBodyManager().getVxBody(playerBodyPartData.grabData().grabbedBodyId());
+            Body grabbedBody = world.getBodyManager().getBody(playerBodyPartData.grabData().grabbedBodyId());
             if  (grabbedBody == null) {
                 return;
             }
@@ -357,7 +357,7 @@ public class PlayerBodyManager {
      *
      * @param player          the player releasing the grab
      * @param playerBodyPart  the body part to release
-     * @see GrabInteraction#release(Player, VxBody, VxBody, PlayerBodyPart, PlayerBodyPartData)
+     * @see GrabInteraction#release(Player, Body, Body, PlayerBodyPart, PlayerBodyPartData)
      */
     public void release(Player player, PlayerBodyPart playerBodyPart) {
         System.out.println("release playerbodypart: " + playerBodyPart);
@@ -379,8 +379,8 @@ public class PlayerBodyManager {
             return;
         }
 
-        VxBody grabberBody = world.getBodyManager().getVxBody(playerBodyPartData.bodyPartId());
-        VxBody grabbedBody = world.getBodyManager().getVxBody(playerBodyPartData.grabData().grabbedBodyId());
+        Body grabberBody = world.getBodyManager().getBody(playerBodyPartData.bodyPartId());
+        Body grabbedBody = world.getBodyManager().getBody(playerBodyPartData.grabData().grabbedBodyId());
 
         boolean isReleaseSuccessful = grabInteraction.release(player, grabberBody, grabbedBody, playerBodyPart, playerBodyPartData);
 
@@ -389,7 +389,8 @@ public class PlayerBodyManager {
         }
 
         // remove only first found body because multiple bodies can grab single body
-        PlayerBodyDataStore.grabbedBodies.rem(grabbedBody.getBodyId());
+        if (grabbedBody != null)
+            PlayerBodyDataStore.grabbedBodies.rem(world.getBodyManager().getJoltBodyId(grabbedBody));
 
         boolean isGrabConstraint = playerBodyPartData.grabData().constraintId() != null;
 
@@ -398,7 +399,7 @@ public class PlayerBodyManager {
         System.out.println(playerBodies);
         if (player instanceof ServerPlayer serverPlayer) {
             player.getServer().execute(() ->
-                    Networking.sendToPlayer(
+                    InteractivityAPI.getInstance().getNetworkManager().sendPacketToPlayer(
                             serverPlayer,
                             new S2CGrabResultPacket(
                                     playerBodyPart,
@@ -423,7 +424,7 @@ public class PlayerBodyManager {
 
         if (playerBodyPartData.grabData() == null || playerBodyPartData.grabData().constraintId() == null) return;
 
-        VxBody grabbedBody = world.getBodyManager().getVxBody(playerBodyPartData.grabData().grabbedBodyId());
+        Body grabbedBody = world.getBodyManager().getBody(playerBodyPartData.grabData().grabbedBodyId());
 
         triggerInteraction.updateGrabState(player, grabbedBody, playerBodyPart, triggerState);
     }
@@ -448,19 +449,19 @@ public class PlayerBodyManager {
             grabbedBodyId = null;
             constraintId = null;
         } else {
-            grabbedBodyId = grabResult.grabbedBody().getPhysicsId();
-            constraintId = grabResult.grabConstraint() != null ? grabResult.grabConstraint().getConstraintId() : null;
+            grabbedBodyId = grabResult.grabbedBody().getUuid();
+            constraintId = grabResult.grabConstraint() != null ? grabResult.grabConstraint().getUuid() : null;
 
             playerBodies.put(playerBodyPart, playerBodyPartData.withGrabData(
                     new PlayerBodyPartData.GrabData(grabbedBodyId, constraintId, false)
             ));
 
-            PlayerBodyDataStore.grabbedBodies.add(grabResult.grabbedBody().getBodyId());
+            PlayerBodyDataStore.grabbedBodies.add(world.getBodyManager().getJoltBodyId(grabResult.grabbedBody()));
         }
 
         if (player instanceof ServerPlayer serverPlayer) {
             player.getServer().execute(() ->
-                    Networking.sendToPlayer(
+                    InteractivityAPI.getInstance().getNetworkManager().sendPacketToPlayer(
                             serverPlayer,
                             new S2CGrabResultPacket(
                                     playerBodyPart,

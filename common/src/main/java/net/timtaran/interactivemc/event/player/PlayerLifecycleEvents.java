@@ -1,18 +1,17 @@
 package net.timtaran.interactivemc.event.player;
 
-import dev.architectury.event.events.common.PlayerEvent;
 import net.minecraft.world.entity.player.Player;
 import net.timtaran.interactivemc.body.player.PlayerBodyManager;
 import net.timtaran.interactivemc.body.player.data.PlayerData;
 import net.timtaran.interactivemc.body.player.store.PlayerBodyDataStore;
 import net.timtaran.interactivemc.init.registry.ProviderRegistry;
 import net.timtaran.interactivemc.util.vr.data.VRPose;
-import net.xmx.velthoric.core.physics.world.VxPhysicsWorld;
+import org.clwn.interactivity.api.physics.world.ServerPhysicsWorld;
 
 /**
  * Handles player lifecycle events such as joining, respawning, and leaving the game.
  * <p>
- * This class listens to player lifecycle events and manages the creation and removal
+ * This class is notified of player lifecycle events by the platform and manages the creation and removal
  * of player bodies in the physics world accordingly.
  *
  * @author timtaran
@@ -21,19 +20,7 @@ public class PlayerLifecycleEvents {
     private PlayerLifecycleEvents() {
     }
 
-    /**
-     * Initializes and registers all player lifecycle event listeners.
-     */
-    public static void init() {
-        // todo handle dimension traveling
-        PlayerEvent.PLAYER_JOIN.register(PlayerLifecycleEvents::spawnPlayer);
-
-        PlayerEvent.PLAYER_RESPAWN.register(
-                (player, _conqueredEnd, _removalReason) ->
-                        spawnPlayer(player));
-
-        PlayerEvent.PLAYER_QUIT.register(PlayerLifecycleEvents::removePlayer);
-    }
+    // todo handle dimension traveling
 
     /**
      * Spawns player bodies when a player joins or respawns.
@@ -49,7 +36,9 @@ public class PlayerLifecycleEvents {
                         new PlayerData(vrPlayerData, vrPlayerData.getPlayerScale())
         );
 
-        VxPhysicsWorld physicsWorld = VxPhysicsWorld.get(player.level().dimension());
+        ServerPhysicsWorld physicsWorld = PlayerBodyManager.getPhysicsWorld(player.level());
+        if (physicsWorld == null) return;
+
         physicsWorld.execute(() ->
                 PlayerBodyManager.get(physicsWorld).spawnPlayer(player));
     }
@@ -62,7 +51,9 @@ public class PlayerLifecycleEvents {
     public static void removePlayer(Player player) {
         PlayerBodyDataStore.playerData.remove(player.getUUID());
 
-        VxPhysicsWorld physicsWorld = VxPhysicsWorld.get(player.level().dimension());
+        ServerPhysicsWorld physicsWorld = PlayerBodyManager.getPhysicsWorld(player.level());
+        if (physicsWorld == null) return;
+
         physicsWorld.execute(() ->
                 PlayerBodyManager.get(physicsWorld).removePlayer(player));
     }

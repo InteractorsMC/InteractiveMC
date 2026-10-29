@@ -4,11 +4,14 @@
  */
 package net.timtaran.interactivemc.body.player.packet;
 
-import dev.architectury.networking.NetworkManager;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 import net.timtaran.interactivemc.body.player.PlayerBodyManager;
 import net.timtaran.interactivemc.body.player.PlayerBodyPart;
-import net.xmx.velthoric.core.physics.world.VxPhysicsWorld;
+import net.timtaran.interactivemc.util.InteractiveMCIdentifier;
+import org.clwn.interactivity.api.network.PacketContext;
+import org.clwn.interactivity.api.physics.world.ServerPhysicsWorld;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Client-to-Server packet requesting a release action.
@@ -19,6 +22,8 @@ import net.xmx.velthoric.core.physics.world.VxPhysicsWorld;
  * @author timtaran
  */
 public class C2SReleasePacket extends HandInteractionPacket {
+    public static final ResourceLocation IDENTIFIER = InteractiveMCIdentifier.get("release");
+
     /**
      * Constructs a new release request packet.
      *
@@ -38,6 +43,11 @@ public class C2SReleasePacket extends HandInteractionPacket {
         return new C2SReleasePacket(buf.readEnum(PlayerBodyPart.class));
     }
 
+    @Override
+    public ResourceLocation getIdentifier() {
+        return IDENTIFIER;
+    }
+
     /**
      * Handles the release request on the server side.
      * <p>
@@ -48,9 +58,11 @@ public class C2SReleasePacket extends HandInteractionPacket {
      * @param context the packet context containing the player and network info
      */
     @Override
-    public void handle(NetworkManager.PacketContext context) {
-        VxPhysicsWorld physicsWorld = VxPhysicsWorld.get(context.getPlayer().level().dimension());
+    public void handle(@Nullable PacketContext context) {
+        if (context == null) return;
+
+        ServerPhysicsWorld physicsWorld = PlayerBodyManager.getPhysicsWorld(context.player().level());
         if (physicsWorld != null)
-            physicsWorld.execute(() -> PlayerBodyManager.get(physicsWorld).release(context.getPlayer(), getPlayerBodyPart()));
+            physicsWorld.execute(() -> PlayerBodyManager.get(physicsWorld).release(context.player(), getPlayerBodyPart()));
     }
 }

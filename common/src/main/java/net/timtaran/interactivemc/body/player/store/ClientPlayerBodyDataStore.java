@@ -4,13 +4,16 @@
  */
 package net.timtaran.interactivemc.body.player.store;
 
-import it.unimi.dsi.fastutil.ints.IntArrayList;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 import net.timtaran.interactivemc.body.player.PlayerBodyPart;
 import net.timtaran.interactivemc.body.player.interaction.TriggerState;
 import net.timtaran.interactivemc.bridge.vr.vivecraft.PlayerBodyTracker;
 import net.timtaran.interactivemc.mixin.bridge.vr.vivecraft.VRInputActionMixin;
 import net.timtaran.interactivemc.mixin.bridge.vr.vivecraft.VRInputActionProcessReorderMixin;
 import net.timtaran.interactivemc.util.vr.data.VRPose;
+import org.clwn.interactivity.api.physics.body.Body;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 
@@ -35,14 +38,6 @@ public final class ClientPlayerBodyDataStore {
     ));
 
     /**
-     * List containing indices of all bodies controlled by the player.
-     * Stores the Jolt physics body IDs associated with each player.
-     * <p>
-     * Used for fast lookups in {@link net.timtaran.interactivemc.body.player.interaction.GrabInteraction#canGrabClient(PlayerBodyPart)}
-     */
-    public static List<Integer> playerControlledBodies = new IntArrayList();
-
-    /**
      * The current VR pose of the player, updated every frame.
      * @see PlayerBodyTracker
      */
@@ -57,6 +52,14 @@ public final class ClientPlayerBodyDataStore {
 
     public static boolean isGrabbing(PlayerBodyPart bodyPart) {
         return ClientPlayerBodyDataStore.grabbedBodies.get(bodyPart) != null;
+    }
+
+    /**
+     * Checks if the body is a body part of the local player.
+     */
+    public static boolean isLocalPlayerBody(@Nullable Body body) {
+        LocalPlayer player = Minecraft.getInstance().player;
+        return player != null && PlayerBodyDataStore.isPlayerControlledBody(player.getUUID(), body);
     }
 
     private ClientPlayerBodyDataStore() {

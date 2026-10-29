@@ -4,14 +4,12 @@
  */
 package net.timtaran.interactivemc.bridge.vr.vivecraft;
 
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
 import net.minecraft.client.player.LocalPlayer;
 import net.timtaran.interactivemc.body.player.packet.C2SFrameVRPosePacket;
 import net.timtaran.interactivemc.body.player.store.ClientPlayerBodyDataStore;
 import net.timtaran.interactivemc.init.registry.ProviderRegistry;
-import net.timtaran.interactivemc.network.Networking;
 import net.timtaran.interactivemc.util.vr.data.VRPose;
+import org.clwn.interactivity.api.InteractivityAPI;
 import org.vivecraft.api.client.Tracker;
 
 /**
@@ -19,7 +17,6 @@ import org.vivecraft.api.client.Tracker;
  *
  * @author timtaran
  */
-@Environment(EnvType.CLIENT)
 public class PlayerBodyTracker implements Tracker {
     @Override
     public ProcessType processType() {
@@ -36,6 +33,6 @@ public class PlayerBodyTracker implements Tracker {
         // todo optimize?
         VRPose vrPose = ProviderRegistry.getVrPlayerDataProvider().getVrPose(localPlayer);
         ClientPlayerBodyDataStore.currentPose = vrPose;
-        Networking.sendToServer(new C2SFrameVRPosePacket(vrPose));
+        InteractivityAPI.getInstance().getNetworkManager().sendPacketToServer(new C2SFrameVRPosePacket(vrPose));
     }
 }

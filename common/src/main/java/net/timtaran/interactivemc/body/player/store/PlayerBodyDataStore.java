@@ -9,6 +9,9 @@ import it.unimi.dsi.fastutil.ints.IntList;
 import net.timtaran.interactivemc.body.player.PlayerBodyPart;
 import net.timtaran.interactivemc.body.player.data.PlayerBodyPartData;
 import net.timtaran.interactivemc.body.player.data.PlayerData;
+import net.timtaran.interactivemc.body.player.physics.AbstractPlayerBodyPartRigidBody;
+import org.clwn.interactivity.api.physics.body.Body;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
@@ -22,7 +25,6 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * <ul>
  *     <li>Mappings between players and their physics body parts.</li>
- *     <li>Lists of Jolt physics body IDs belonging to each player.</li>
  *     <li>The latest VR pose state for each player.</li>
  * </ul>
  *
@@ -35,20 +37,14 @@ public class PlayerBodyDataStore {
     public static final Map<UUID, EnumMap<PlayerBodyPart, PlayerBodyPartData>> playersBodies = new HashMap<>(); // read/write in physics thread
 
     /**
-     * Contains the Jolt body IDs of all player bodies for quick lookup during interactions.
-     */
-    public static final Map<UUID, Set<Integer>> playersJoltBodies = new HashMap<>(); // read/write in physics thread
-
-    /**
      * Contains the Jolt body IDs of all grabbed player bodies for quick lookup during interactions.
      */
     public static final IntList grabbedBodies = new IntArrayList();  // read/write in physics thread
 
     public static Map<UUID, PlayerData> playerData = new ConcurrentHashMap<>(); // read/write in networking and physics threads
 
-    public static boolean isPlayerControlledBody(UUID playerId, int bodyId) {
-        Set<Integer> bodies = playersJoltBodies.get(playerId);
-        return bodies != null && bodies.contains(bodyId);
+    public static boolean isPlayerControlledBody(UUID playerId, @Nullable Body body) {
+        return body instanceof AbstractPlayerBodyPartRigidBody bodyPart && bodyPart.getPlayerId().equals(playerId);
     }
 
     public static boolean isBodyGrabbed(int bodyId) {

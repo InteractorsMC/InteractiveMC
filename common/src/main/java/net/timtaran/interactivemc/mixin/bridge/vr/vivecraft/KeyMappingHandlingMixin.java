@@ -14,7 +14,6 @@ import net.timtaran.interactivemc.body.player.packet.C2SReleasePacket;
 import net.timtaran.interactivemc.body.player.packet.C2STriggerStatePacket;
 import net.timtaran.interactivemc.body.player.store.ClientPlayerBodyDataStore;
 import net.timtaran.interactivemc.bridge.vr.vivecraft.VivecraftKeyMapRegistry;
-import net.timtaran.interactivemc.network.Networking;
 import net.timtaran.interactivemc.util.input.InputHandler;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;

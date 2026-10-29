@@ -3,8 +3,6 @@ package net.timtaran.interactivemc.init.registry;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
@@ -13,8 +11,10 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.phys.Vec3;
-import net.timtaran.interactivemc.event.player.PlayerLifecycleEvents;
-import net.timtaran.interactivemc.event.tick.ServerTickEvents;
+import net.timtaran.interactivemc.event.physics.PhysicsTickEvents;
+import net.timtaran.interactivemc.util.interactivity.JoltBodyIndex;
+import org.clwn.interactivity.api.InteractivityAPI;
+import org.clwn.interactivity.api.physics.event.EventBus;
 import org.joml.Matrix4f;
 
 /**
@@ -22,6 +22,10 @@ import org.joml.Matrix4f;
  * <p>
  * This class is responsible for registering and initializing all event listeners
  * used by the InteractiveMC mod.
+ * <p>
+ * Player lifecycle and server tick events are forwarded by the platform, see
+ * {@link net.timtaran.interactivemc.event.player.PlayerLifecycleEvents} and
+ * {@link net.timtaran.interactivemc.event.tick.ServerTickEvents}.
  *
  * @author timtaran
  */
@@ -32,14 +36,15 @@ public class EventRegistry {
      * Registers common events that apply to both client and server.
      */
     public static void register() {
-        PlayerLifecycleEvents.init();
-        ServerTickEvents.init();
+        EventBus eventBus = InteractivityAPI.getInstance().getEventBus();
+
+        eventBus.registerListener(JoltBodyIndex.class);
+        eventBus.registerListener(PhysicsTickEvents.class);
     }
 
     /**
      * Registers client-side specific events.
      */
-    @Environment(EnvType.CLIENT)
     public static void registerClient() {
 //        VxRenderEvent.ClientRenderLevelStageEvent.EVENT.register(event -> {
 //            if (event.getStage() != VxRenderEvent.ClientRenderLevelStageEvent.Stage.AFTER_ENTITIES) return;

@@ -4,59 +4,54 @@
  */
 package net.timtaran.interactivemc.body.player.renderer;
 
-import com.github.stephengold.joltjni.Quat;
-import com.github.stephengold.joltjni.Vec3;
+import com.github.stephengold.joltjni.readonly.Vec3Arg;
 import com.mojang.blaze3d.vertex.PoseStack;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.timtaran.interactivemc.body.player.physics.PlayerBodyPartRigidBody;
+import net.timtaran.interactivemc.body.player.physics.AbstractPlayerBodyPartRigidBody;
 import net.timtaran.interactivemc.util.client.render.WireframeRenderer;
-import net.xmx.velthoric.core.body.VxBody;
-import net.xmx.velthoric.core.body.client.VxRenderState;
-import net.xmx.velthoric.core.body.client.renderer.VxBodyRenderer;
-import org.joml.Quaternionf;
+import org.clwn.interactivity.api.client.physics.render.BodyRenderer;
+import org.clwn.interactivity.api.client.render.ExtractionContext;
+import org.clwn.interactivity.api.client.render.RenderContext;
+import org.clwn.interactivity.api.physics.body.Body;
 
-/**
- * Renderer for player body part rigid bodies.
- * <p>
- * Renders player body parts as wireframe cubes with the appropriate dimensions and orientation.
- *
- * @author timtaran
- */
-@Environment(EnvType.CLIENT)
-public class PlayerBodyPartRenderer extends VxBodyRenderer<VxBody> {
-    /**
-     * Renders a player body part rigid body as a wireframe cube.
-     *
-     * @param body         the body to render
-     * @param poseStack    the pose stack for transformations
-     * @param bufferSource the buffer source for rendering
-     * @param partialTicks the partial ticks for interpolation
-     * @param packedLight  the packed light value
-     * @param renderState  the render state containing transform and other data
-     */
+public class PlayerBodyPartRenderer implements BodyRenderer<PlayerBodyPartRenderer.PlayerBodyPartRenderState> {
     @Override
-    public void render(VxBody body, PoseStack poseStack, MultiBufferSource bufferSource, float partialTicks, int packedLight, VxRenderState renderState) {
-        Vec3 halfExtents = body.get(PlayerBodyPartRigidBody.DATA_HALF_EXTENTS);
-        float hx = halfExtents.getX();
-        float hy = halfExtents.getY();
-        float hz = halfExtents.getZ();
+    public PlayerBodyPartRenderState createState() {
+        return new PlayerBodyPartRenderState();
+    }
+
+    @Override
+    public void extract(ExtractionContext context, Body body, PlayerBodyPartRenderState state) {
+        state.halfExtents = ((AbstractPlayerBodyPartRigidBody) body).getHalfExtents();
+        state.packedLight = context.getPackedLight();
+    }
+
+    @Override
+    public void submit(PlayerBodyPartRenderState state, RenderContext context) {
+        renderWireframe(state, context, 1.0f, 1.0f, 0.0f, 1.0f);
+    }
+
+    static void renderWireframe(PlayerBodyPartRenderState state, RenderContext context, float r, float g, float b, float a) {
+        float hx = state.halfExtents.getX();
+        float hy = state.halfExtents.getY();
+        float hz = state.halfExtents.getZ();
 
         float fullWidth = hx * 2.0f;
         float fullHeight = hy * 2.0f;
         float fullDepth = hz * 2.0f;
 
+        PoseStack poseStack = context.lowLevel().getPoseStack();
         poseStack.pushPose();
-
-        Quat renderRotation = renderState.transform.getRotation();
-        poseStack.mulPose(new Quaternionf(renderRotation.getX(), renderRotation.getY(), renderRotation.getZ(), renderRotation.getW()));
 
         poseStack.translate(-hx, -hy, -hz);
         poseStack.scale(fullWidth, fullHeight, fullDepth);
 
-        WireframeRenderer.renderUnitCubeWireframe(poseStack, bufferSource, packedLight, 1.0f, 1.0f, 0.0f, 1.0f);
+        WireframeRenderer.renderUnitCubeWireframe(poseStack, context.lowLevel().getBufferSource(), state.packedLight, r, g, b, a);
 
         poseStack.popPose();
+    }
+
+    public static class PlayerBodyPartRenderState {
+        public Vec3Arg halfExtents;
+        public int packedLight;
     }
 }

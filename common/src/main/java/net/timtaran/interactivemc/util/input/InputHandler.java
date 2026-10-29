@@ -11,7 +11,7 @@ import net.timtaran.interactivemc.body.player.packet.C2SGrabPacket;
 import net.timtaran.interactivemc.body.player.packet.C2SReleasePacket;
 import net.timtaran.interactivemc.body.player.packet.C2STriggerStatePacket;
 import net.timtaran.interactivemc.body.player.store.ClientPlayerBodyDataStore;
-import net.timtaran.interactivemc.network.Networking;
+import org.clwn.interactivity.api.InteractivityAPI;
 
 public class InputHandler {
     /**
@@ -20,7 +20,7 @@ public class InputHandler {
      * @param playerBodyPart the playerBodyPart attempting to grab
      */
     public static void attemptGrab(PlayerBodyPart playerBodyPart) {
-        Networking.sendToServer(new C2SGrabPacket(playerBodyPart));
+        InteractivityAPI.getInstance().getNetworkManager().sendPacketToServer(new C2SGrabPacket(playerBodyPart));
     }
 
     /**
@@ -29,14 +29,14 @@ public class InputHandler {
      * @param playerBodyPart the playerBodyPart to release
      */
     public static void attemptRelease(PlayerBodyPart playerBodyPart) {
-        Networking.sendToServer(new C2SReleasePacket(playerBodyPart));
+        InteractivityAPI.getInstance().getNetworkManager().sendPacketToServer(new C2SReleasePacket(playerBodyPart));
     }
 
     public static void updateTriggerState(PlayerBodyPart playerBodyPart, TriggerState triggerState) {
         TriggerState previousTriggerState = ClientPlayerBodyDataStore.triggerStates.put(playerBodyPart, triggerState);
 
         if (!triggerState.equals(previousTriggerState)) {
-            Networking.sendToServer(new C2STriggerStatePacket(playerBodyPart, triggerState));
+            InteractivityAPI.getInstance().getNetworkManager().sendPacketToServer(new C2STriggerStatePacket(playerBodyPart, triggerState));
         }
     }
 

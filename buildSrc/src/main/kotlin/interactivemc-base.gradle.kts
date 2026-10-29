@@ -1,0 +1,37 @@
+group = commonMod.group
+version = commonMod.version
+
+repositories {
+    mavenCentral()
+
+    ivy {
+        name = "InteractorsJoltJni"
+        url = uri("https://github.com/InteractorsMC/jolt-jni/releases/download/${commonMod.dep("jolt_jni")}/")
+        patternLayout {
+            artifact("[artifact]-[revision](-[classifier]).[ext]")
+        }
+        metadataSources {
+            artifact()
+        }
+        content {
+            includeGroup("interactorsmc")
+        }
+    }
+
+    exclusiveContent {
+        forRepository {
+            maven {
+                name = "Modrinth"
+                url = uri("https://api.modrinth.com/maven")
+            }
+        }
+        filter {
+            includeGroup("maven.modrinth")
+        }
+    }
+
+    maven {
+        name = "JitPack"
+        url = uri("https://jitpack.io")
+    }
+}

@@ -4,13 +4,15 @@
  */
 package net.timtaran.interactivemc.body.player.packet;
 
-import dev.architectury.networking.NetworkManager;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
 import net.timtaran.interactivemc.body.player.PlayerBodyPart;
 import net.timtaran.interactivemc.body.player.store.ClientPlayerBodyDataStore;
 import net.timtaran.interactivemc.body.type.IGrabbable;
-import net.xmx.velthoric.core.body.VxBody;
-import net.xmx.velthoric.core.body.client.VxClientBodyManager;
-import net.xmx.velthoric.network.VxByteBuf;
+import net.timtaran.interactivemc.util.InteractiveMCIdentifier;
+import net.timtaran.interactivemc.util.interactivity.InteractivityClientUtils;
+import org.clwn.interactivity.api.network.PacketContext;
+import org.clwn.interactivity.api.physics.body.Body;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
@@ -25,6 +27,8 @@ import java.util.UUID;
  * @author timtaran
  */
 public class S2CGrabResultPacket extends HandInteractionPacket {
+    public static final ResourceLocation IDENTIFIER = InteractiveMCIdentifier.get("grab_result");
+
     private static final UUID NULL_UUID = UUID.fromString("00000000-0000-0000-0000-000000000000");
 
     /**
@@ -69,7 +73,7 @@ public class S2CGrabResultPacket extends HandInteractionPacket {
      * @param buf the buffer to read from
      * @return a new instance of the grab result packet
      */
-    public static S2CGrabResultPacket decode(VxByteBuf buf) {
+    public static S2CGrabResultPacket decode(FriendlyByteBuf buf) {
         PlayerBodyPart playerBodyPart = buf.readEnum(PlayerBodyPart.class);
 
         boolean isBodyPresent = buf.readBoolean();
@@ -82,13 +86,18 @@ public class S2CGrabResultPacket extends HandInteractionPacket {
         }
     }
 
+    @Override
+    public ResourceLocation getIdentifier() {
+        return IDENTIFIER;
+    }
+
     /**
      * Encodes the packet data into a network buffer.
      *
      * @param buf the buffer to write to
      */
     @Override
-    public void encode(VxByteBuf buf) {
+    public void encode(FriendlyByteBuf buf) {
         super.encode(buf);
 
         buf.writeBoolean(isBodyPresent);
@@ -118,7 +127,9 @@ public class S2CGrabResultPacket extends HandInteractionPacket {
      * @param context the packet context containing the player and network info
      */
     @Override
-    public void handle(NetworkManager.PacketContext context) {
+    public void handle(@Nullable PacketContext context) {
+        if (context == null) return;
+
         PlayerBodyPart playerBodyPart = getPlayerBodyPart();
         UUID currentId = getGrabbedBodyUUID();
 
@@ -131,16 +142,16 @@ public class S2CGrabResultPacket extends HandInteractionPacket {
         }
 
         if (previousId != null) {
-            VxBody oldBody = VxClientBodyManager.getInstance().getVxBody(previousId);
+            Body oldBody = InteractivityClientUtils.getBody(previousId);
             if (oldBody instanceof IGrabbable grabbable) {
-                grabbable.onReleaseClient(context.getPlayer(), playerBodyPart, isAttached);
+                grabbable.onReleaseClient(context.player(), playerBodyPart, isAttached);
             }
         }
 
         if (currentId != null) {
-            VxBody newBody = VxClientBodyManager.getInstance().getVxBody(currentId);
+            Body newBody = InteractivityClientUtils.getBody(currentId);
             if (newBody instanceof IGrabbable grabbable) {
-                grabbable.onGrabClient(context.getPlayer(), playerBodyPart, isAttached);
+                grabbable.onGrabClient(context.player(), playerBodyPart, isAttached);
             }
         }
     }
