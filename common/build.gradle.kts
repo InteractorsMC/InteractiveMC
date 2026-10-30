@@ -17,9 +17,10 @@ neoForge {
 }
 
 dependencies {
+    // NeoForge jars use Mojang mappings, so they can be used in common.
+
     compileOnly("org.spongepowered:mixin:0.8.5")
     compileOnly("org.ow2.asm:asm-tree:9.8")
-    // fabric and neoforge both bundle mixinextras, so it is safe to use it in common
     compileOnly("io.github.llamalad7:mixinextras-common:${commonMod.dep("mixinextras")}")
     annotationProcessor("io.github.llamalad7:mixinextras-common:${commonMod.dep("mixinextras")}")
 
@@ -27,12 +28,11 @@ dependencies {
     compileOnly(files(rootProject.file("libs/interactivity-common-${commonMod.dep("minecraft")}-${commonMod.dep("interactivity")}.jar")))
     compileOnly("interactorsmc:jolt-jni:${commonMod.dep("jolt_jni")}@jar")
 
-    val midnightlib = "eu.midnightdust:midnightlib:${commonMod.dep("midnightlib")}-fabric"
+    val midnightlib = "eu.midnightdust:midnightlib:${commonMod.dep("midnightlib")}-neoforge"
     compileOnly(midnightlib)
 
     // VR
-    // NeoForge jars use Mojang mappings, so they can be used in common. Visor is Fabric only, see fabric module.
-    compileOnly(commonMod.modrinth("vivecraft", "${commonMod.dep("vivecraft")}-neoforge"))
+    compileOnly(commonMod.modrinth("visor", "${commonMod.dep("visor")}-neoforge"))
 }
 
 val commonJava by configurations.creating {

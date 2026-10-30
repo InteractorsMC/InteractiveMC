@@ -6,7 +6,7 @@ package org.clwn.interactivemc.fabric.util.platform;
 
 import net.fabricmc.api.EnvType;
 import net.fabricmc.loader.api.FabricLoader;
-import org.clwn.interactivemc.util.platform.services.IPlatformHelper;
+import org.clwn.interactivemc.core.util.platform.services.IPlatformHelper;
 
 public class FabricPlatformHelper implements IPlatformHelper {
     @Override

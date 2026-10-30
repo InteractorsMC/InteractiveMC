@@ -1,0 +1,46 @@
+/*
+ * Copyright (c) 2026 timtaran
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org.
+ */
+
+package org.clwn.interactivemc.core.event.player;
+
+import net.minecraft.world.entity.player.Player;
+import org.clwn.interactivemc.api.vr.VRProvider;
+import org.clwn.interactivemc.core.body.PlayerBodyManagerImpl;
+
+/**
+ * Handles player lifecycle events such as joining, respawning, and leaving the game.
+ */
+public class PlayerLifecycleEvents {
+    // todo: similar to interactivity logic
+    private PlayerLifecycleEvents() {
+    }
+
+    // todo handle dimension traveling
+
+    /**
+     * Spawns player bodies when a player joins or respawns.
+     *
+     * @param player the player that joined or respawned
+     */
+    public static void spawnPlayer(Player player) {
+        PlayerBodyManagerImpl.INSTANCE.getProvider(player).createBody(
+                player,
+                VRProvider.CURRENT_VR_PROVIDER.getDataProvider().getPlayerPose(player).getPlayerScale()
+        );
+    }
+
+    /**
+     * Removes player bodies when a player leaves the game.
+     *
+     * @param player the player that left
+     */
+    public static void removePlayer(Player player) {
+        PlayerBodyManagerImpl.INSTANCE.getProvider(player).removeBody(player);
+        PlayerBodyManagerImpl.INSTANCE.resetProvider(player);
+    }
+}

@@ -7,7 +7,7 @@ package org.clwn.interactivemc.fabric.event;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
-import org.clwn.interactivemc.event.player.PlayerLifecycleEvents;
+import org.clwn.interactivemc.core.event.player.PlayerLifecycleEvents;
 
 /**
  * Forwards Fabric events to the common event handlers.
@@ -22,6 +22,6 @@ public class EventNotifierFabric {
 
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> PlayerLifecycleEvents.removePlayer(handler.getPlayer()));
 
-        ServerTickEvents.END_WORLD_TICK.register(org.clwn.interactivemc.event.tick.ServerTickEvents::onLevelTickPost);
+        ServerTickEvents.END_WORLD_TICK.register(org.clwn.interactivemc.core.event.tick.ServerTickEvents::onLevelTickPost);
     }
 }

@@ -6,10 +6,8 @@ package org.clwn.interactivemc.fabric;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.api.DedicatedServerModInitializer;
-import org.clwn.interactivemc.bridge.vr.visor.VisorVRPlayerDataProvider;
+import org.clwn.interactivemc.core.InteractiveMC;
 import org.clwn.interactivemc.fabric.event.EventNotifierFabric;
-import org.clwn.interactivemc.init.InteractiveMC;
-import org.clwn.interactivemc.init.registry.ProviderRegistry;
 
 /**
  * Fabric mod entry point for InteractiveMC.
@@ -24,7 +22,6 @@ public final class InteractiveMCFabric implements ClientModInitializer, Dedicate
     @Override
     public void onInitializeClient() {
         init();
-        InteractiveMC.onClientInit();
     }
 
     @Override
@@ -33,12 +30,8 @@ public final class InteractiveMCFabric implements ClientModInitializer, Dedicate
     }
 
     private static void init() {
-        // Visor is only available on Fabric, so its provider is registered here.
-        // A lambda instead of a constructor reference, so the provider class is not linked unless Visor is loaded.
-        ProviderRegistry.registerVRProvider("visor", () -> new VisorVRPlayerDataProvider());
-
         EventNotifierFabric.registerEvents();
 
-        InteractiveMC.onInit();
+        InteractiveMC.init();
     }
 }

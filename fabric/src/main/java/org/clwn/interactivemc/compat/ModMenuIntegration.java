@@ -3,7 +3,7 @@ package org.clwn.interactivemc.compat;
 import com.terraformersmc.modmenu.api.ConfigScreenFactory;
 import com.terraformersmc.modmenu.api.ModMenuApi;
 import eu.midnightdust.lib.config.MidnightConfig;
-import org.clwn.interactivemc.init.InteractiveMC;
+import org.clwn.interactivemc.core.InteractiveMC;
 
 public class ModMenuIntegration implements ModMenuApi {
     @Override

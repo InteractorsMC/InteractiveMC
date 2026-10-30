@@ -27,7 +27,7 @@
   },
   "accessWidener": "${mod_id}.accesswidener",
   "mixins": [
-    "${mod_id}.vivecraft.mixins.json"
+    "${mod_id}.mixins.json"
   ],
   "depends": {
     "fabricloader": ">=${fabric_loader_version}",

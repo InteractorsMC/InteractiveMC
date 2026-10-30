@@ -25,23 +25,9 @@ dependencies {
     "modImplementation"("com.terraformersmc:modmenu:${commonMod.dep("mod_menu")}")
 
     // VR
-    val vivecraft = commonMod.modrinth("vivecraft", "${commonMod.dep("vivecraft")}-fabric")
-    val visor = commonMod.modrinth("visor", "${commonMod.dep("visor")}-fabric")
+    "modImplementation"(commonMod.modrinth("visor", "${commonMod.dep("visor")}-fabric"))
 
-    "modCompileOnly"(vivecraft)
-    "modCompileOnly"(visor)
-
-    when (commonMod.prop("current_vr_mod")) {
-        "vivecraft" -> "modRuntimeOnly"(vivecraft)
-        "visor" -> "modRuntimeOnly"(visor)
-    }
-
-    val lwjglVersion = commonMod.dep("lwjgl")
-    runtimeOnly("org.lwjgl:lwjgl-openvr:$lwjglVersion")
-    runtimeOnly("org.lwjgl:lwjgl-openvr:$lwjglVersion:natives-linux")
-    runtimeOnly("org.lwjgl:lwjgl-openvr:$lwjglVersion:natives-macos")
-    runtimeOnly("org.lwjgl:lwjgl-openvr:$lwjglVersion:natives-windows")
-
+    // todo: probably remove this because this is vivecraft dependencies
     runtimeOnly("com.illposed.osc:javaosc-core:0.9")
     runtimeOnly("com.github.bhaptics:tact-java:0.1.4")
     runtimeOnly("org.java-websocket:Java-WebSocket:1.5.1")
