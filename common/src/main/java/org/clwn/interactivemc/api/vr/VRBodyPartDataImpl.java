@@ -9,6 +9,7 @@
 package org.clwn.interactivemc.api.vr;
 
 import com.github.stephengold.joltjni.readonly.QuatArg;
+import com.github.stephengold.joltjni.readonly.RVec3Arg;
 import com.github.stephengold.joltjni.readonly.Vec3Arg;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -19,7 +20,7 @@ import lombok.Getter;
 @Getter
 @AllArgsConstructor
 public class VRBodyPartDataImpl implements VRBodyPartData {
-    Vec3Arg position;
+    RVec3Arg position;
     QuatArg rotation;
     Vec3Arg direction;
 }

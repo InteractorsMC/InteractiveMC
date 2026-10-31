@@ -25,10 +25,6 @@ public interface PlayerBodyProvider {
      */
     PlayerBody createBody(Player player, float playerScale);
 
-    PlayerBody getPlayerBody(Player player);
-
-    void removeBody(Player player);
-
     boolean canBeUsedForPlayer(Player player);
 
     default int getPriority() {

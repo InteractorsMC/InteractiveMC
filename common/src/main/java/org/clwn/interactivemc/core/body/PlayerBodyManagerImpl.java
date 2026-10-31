@@ -10,8 +10,10 @@ package org.clwn.interactivemc.core.body;
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import net.minecraft.world.entity.player.Player;
+import org.clwn.interactivemc.api.body.PlayerBody;
 import org.clwn.interactivemc.api.body.PlayerBodyManager;
 import org.clwn.interactivemc.api.body.PlayerBodyProvider;
+import org.clwn.interactivemc.core.InteractiveMC;
 
 import java.util.Comparator;
 import java.util.List;
@@ -21,7 +23,7 @@ import java.util.UUID;
 public final class PlayerBodyManagerImpl implements PlayerBodyManager {
     public static final PlayerBodyManagerImpl INSTANCE = new PlayerBodyManagerImpl();
 
-    private final Object2ObjectOpenHashMap<UUID, PlayerBodyProvider> associatedBodyProviders = new Object2ObjectOpenHashMap<>();
+    private final Object2ObjectOpenHashMap<UUID, PlayerBody> associatedBodies = new Object2ObjectOpenHashMap<>();
 
     private final List<PlayerBodyProvider> bodyProviders;
 
@@ -33,15 +35,27 @@ public final class PlayerBodyManagerImpl implements PlayerBodyManager {
     }
 
     @Override
-    public PlayerBodyProvider getProvider(Player player) {
-        return associatedBodyProviders.computeIfAbsent(
-                player.getUUID(),
-                (uuid) -> getAvailableBodyProviders(player).getFirst()
-        );
+    public PlayerBody createBody(Player player, float playerScale) {
+        PlayerBody playerBody = getAvailableBodyProviders(player).getFirst().createBody(player, playerScale);
+        PlayerBody previousBody = associatedBodies.put(player.getUUID(), playerBody);
+
+        if (previousBody != null) {
+            InteractiveMC.LOGGER.warn("Create body called without removing previous body. Make sure that code calling this is properly cleaning up bodies. Removing previous body.");
+            previousBody.remove();
+        }
+
+        return playerBody;
     }
 
-    public void resetProvider(Player player) {
-        associatedBodyProviders.remove(player.getUUID());
+    @Override
+    public PlayerBody getPlayerBody(Player player) {
+        return associatedBodies.get(player.getUUID());
+    }
+
+    @Override
+    public void removeBody(Player player) {
+        PlayerBody playerBody = associatedBodies.remove(player.getUUID());
+        playerBody.remove();
     }
 
     private List<PlayerBodyProvider> getAvailableBodyProviders(Player player) {

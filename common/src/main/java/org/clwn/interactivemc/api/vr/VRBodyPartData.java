@@ -9,10 +9,11 @@
 package org.clwn.interactivemc.api.vr;
 
 import com.github.stephengold.joltjni.readonly.QuatArg;
+import com.github.stephengold.joltjni.readonly.RVec3Arg;
 import com.github.stephengold.joltjni.readonly.Vec3Arg;
 
 public interface VRBodyPartData {
-    Vec3Arg getPosition();
+    RVec3Arg getPosition();
     QuatArg getRotation();
     Vec3Arg getDirection();
 }

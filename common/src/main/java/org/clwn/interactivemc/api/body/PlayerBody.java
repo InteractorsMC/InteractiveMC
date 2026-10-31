@@ -10,9 +10,11 @@ package org.clwn.interactivemc.api.body;
 
 import com.github.stephengold.joltjni.readonly.RVec3Arg;
 import org.clwn.interactivemc.api.vr.VRPose;
-import org.jetbrains.annotations.ApiStatus;
+import org.clwn.interactivity.api.physics.body.Body;
 
 public interface PlayerBody {
+    Body getBodyPart(PlayerBodyPart bodyPart);
+
     /**
      * @return Body part's grab point in world space
      */
@@ -25,4 +27,9 @@ public interface PlayerBody {
     void applyTrackingData(VRPose vrPose);
 
     void resize(float newScale);
+
+    /**
+     * Removes all physical bodies from world.
+     */
+    void remove();
 }

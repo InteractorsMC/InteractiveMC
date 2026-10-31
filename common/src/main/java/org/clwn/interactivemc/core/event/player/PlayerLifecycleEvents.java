@@ -11,6 +11,7 @@ package org.clwn.interactivemc.core.event.player;
 import net.minecraft.world.entity.player.Player;
 import org.clwn.interactivemc.api.vr.VRProvider;
 import org.clwn.interactivemc.core.body.PlayerBodyManagerImpl;
+import org.clwn.interactivity.core.physics.PhysicsPipelineImpl;
 
 /**
  * Handles player lifecycle events such as joining, respawning, and leaving the game.
@@ -28,10 +29,10 @@ public class PlayerLifecycleEvents {
      * @param player the player that joined or respawned
      */
     public static void spawnPlayer(Player player) {
-        PlayerBodyManagerImpl.INSTANCE.getProvider(player).createBody(
+        PhysicsPipelineImpl.INSTANCE.getPhysicsWorld(player.level()).execute(() -> PlayerBodyManagerImpl.INSTANCE.createBody(
                 player,
                 VRProvider.CURRENT_VR_PROVIDER.getDataProvider().getPlayerPose(player).getPlayerScale()
-        );
+        ));
     }
 
     /**
@@ -40,7 +41,6 @@ public class PlayerLifecycleEvents {
      * @param player the player that left
      */
     public static void removePlayer(Player player) {
-        PlayerBodyManagerImpl.INSTANCE.getProvider(player).removeBody(player);
-        PlayerBodyManagerImpl.INSTANCE.resetProvider(player);
+        PhysicsPipelineImpl.INSTANCE.getPhysicsWorld(player.level()).execute(() -> PlayerBodyManagerImpl.INSTANCE.removeBody(player));
     }
 }

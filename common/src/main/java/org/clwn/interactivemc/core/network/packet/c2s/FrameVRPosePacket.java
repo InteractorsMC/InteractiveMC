@@ -53,7 +53,7 @@ public class FrameVRPosePacket implements NetworkPacket {
         if (!present) return null;
 
         return new VRBodyPartDataImpl(
-                InteractivityCodecs.readVec3(buf),
+                InteractivityCodecs.readRVec3(buf),
                 InteractivityCodecs.readQuat(buf),
                 InteractivityCodecs.readVec3(buf)
         );
@@ -79,7 +79,7 @@ public class FrameVRPosePacket implements NetworkPacket {
         buf.writeBoolean(data != null);
         if (data == null) return;
 
-        InteractivityCodecs.writeVec3(buf, data.getPosition());
+        InteractivityCodecs.writeRVec3(buf, data.getPosition());
         InteractivityCodecs.writeQuat(buf, data.getRotation());
         InteractivityCodecs.writeVec3(buf, data.getDirection());
     }
@@ -99,7 +99,7 @@ public class FrameVRPosePacket implements NetworkPacket {
         if (context == null) return;
 
         InteractivityAPI.getInstance().getPhysicsPipeline().getPhysicsWorld(context.player().level()).execute(() ->
-        InteractiveMCApi.getInstance().getPlayerBodyManager().getProvider(context.player()).getPlayerBody(context.player())
+        InteractiveMCApi.getInstance().getPlayerBodyManager().getPlayerBody(context.player())
                 .applyTrackingData(this.pose)
         );
     }

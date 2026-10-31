@@ -8,10 +8,20 @@
 
 package org.clwn.interactivemc.core.vr.provider.visor;
 
+import com.github.stephengold.joltjni.Quat;
+import com.github.stephengold.joltjni.Vec3;
+import com.github.stephengold.joltjni.readonly.QuatArg;
+import com.github.stephengold.joltjni.readonly.RVec3Arg;
+import com.github.stephengold.joltjni.readonly.Vec3Arg;
 import net.minecraft.world.entity.player.Player;
+import org.clwn.interactivemc.api.body.PlayerBodyPart;
+import org.clwn.interactivemc.api.vr.VRBodyPartData;
 import org.clwn.interactivemc.api.vr.VRDataProvider;
 import org.clwn.interactivemc.api.vr.VRPose;
+import org.clwn.interactivity.api.util.math.Conversions;
 import org.vmstudio.visor.api.VisorAPI;
+import org.vmstudio.visor.api.common.player.VRPlayer;
+import org.vmstudio.visor.api.common.player.VisorPlayer;
 
 import java.util.function.Consumer;
 
@@ -24,7 +34,42 @@ public class VisorDataProvider implements VRDataProvider {
 
     @Override
     public VRPose getPlayerPose(Player player) {
-        return null;
+        VisorPlayer visorPlayer = VisorAPI.getVisorPlayer(player);
+
+        if (!(visorPlayer instanceof VRPlayer vrPlayer)) {
+            return new VRPose() { // todo: make this solution actually work
+                @Override
+                public VRBodyPartData getBodyPartData(PlayerBodyPart bodyPart) {
+                    return new VRBodyPartData() {
+                        @Override
+                        public RVec3Arg getPosition() {
+                            return Conversions.toJolt(player.position());
+                        }
+
+                        @Override
+                        public QuatArg getRotation() {
+                            return new Quat();
+                        }
+
+                        @Override
+                        public Vec3Arg getDirection() {
+                            return new Vec3();
+                        }
+                    };
+                }
+
+                @Override
+                public boolean isLeftHanded() {
+                    return false;
+                }
+
+                @Override
+                public float getPlayerScale() {
+                    return 1.0f;
+                }
+            };
+        }
+        return VisorConversions.toInteractivemcType(vrPlayer.getPoseData(), vrPlayer.isLeftHanded(), null);
     }
 
     @Override
