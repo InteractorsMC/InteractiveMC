@@ -27,6 +27,10 @@ public class InteractiveMCVisorAddon implements VisorAddon {
         if (Services.PLATFORM.isClientEnvironment()) {
             clientInit();
         }
+
+        ComponentRegistries registries = VisorAPI.addonManager().getRegistries();
+        registries.vrBodyTypes().registerComponent(new InvisibleVisorPlayerBodyType(this));
+        VisorAPI.eventBus().registerListener(this, new VisorEventListener());
     }
 
     private void clientInit() {

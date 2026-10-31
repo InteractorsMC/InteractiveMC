@@ -13,6 +13,9 @@ import org.clwn.interactivemc.api.body.PlayerBodyPart;
 import org.clwn.interactivemc.api.interaction.GripState;
 import org.clwn.interactivemc.api.interaction.TriggerState;
 
+/**
+ * @see org.clwn.interactivemc.core.event.player.PlayerLifecycleEvents
+ */
 import java.util.function.Consumer;
 
 public interface VRDataProvider {

@@ -16,14 +16,11 @@ import org.clwn.interactivemc.core.network.PacketRegistry;
 import org.clwn.interactivemc.core.util.platform.Services;
 import org.slf4j.Logger;
 
-import java.util.ServiceLoader;
-
 public class InteractiveMC {
     public static final String MOD_ID = "interactivemc";
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public static void init() {
-        VRProvider.CURRENT_VR_PROVIDER.getDataProvider().init();
         if (Services.PLATFORM.isClientEnvironment()) {
             InteractiveMCClient.init();
         }
@@ -31,5 +28,7 @@ public class InteractiveMC {
         PacketRegistry.registerPackets();
 
         InteractiveMCBuiltin.init();
+
+        VRProvider.CURRENT_VR_PROVIDER.getDataProvider().init();
     }
 }

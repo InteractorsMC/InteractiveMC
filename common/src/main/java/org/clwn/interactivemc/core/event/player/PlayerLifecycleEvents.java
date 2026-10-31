@@ -25,10 +25,12 @@ public class PlayerLifecycleEvents {
 
     /**
      * Spawns player bodies when a player joins or respawns.
-     *
+     * <p>
+     * this method should be called by vr providers
      * @param player the player that joined or respawned
      */
     public static void spawnPlayer(Player player) {
+        // todo: respawn player
         PhysicsPipelineImpl.INSTANCE.getPhysicsWorld(player.level()).execute(() -> PlayerBodyManagerImpl.INSTANCE.createBody(
                 player,
                 VRProvider.CURRENT_VR_PROVIDER.getDataProvider().getPlayerPose(player).getPlayerScale()

@@ -19,7 +19,7 @@ import org.clwn.interactivemc.core.event.player.PlayerLifecycleEvents;
  */
 public class EventNotifierFabric {
     public static void registerEvents() {
-        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> PlayerLifecycleEvents.spawnPlayer(handler.getPlayer()));
+        // ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> PlayerLifecycleEvents.spawnPlayer(handler.getPlayer()));
 
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> PlayerLifecycleEvents.spawnPlayer(newPlayer));
 

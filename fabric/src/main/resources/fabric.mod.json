@@ -37,7 +37,6 @@
     "interactivity": ">=${interactivity_version}"
   },
   "suggests": {
-    "vivecraft": ">=${vivecraft_version}",
     "visor": ">=${visor_version}"
   }
 }

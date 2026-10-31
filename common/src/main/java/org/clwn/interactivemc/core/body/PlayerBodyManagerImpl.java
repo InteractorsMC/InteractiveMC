@@ -30,12 +30,13 @@ public final class PlayerBodyManagerImpl implements PlayerBodyManager {
     private PlayerBodyManagerImpl() {
         this.bodyProviders = ServiceLoader.load(PlayerBodyProvider.class).stream()
                 .map(ServiceLoader.Provider::get)
-                .sorted(Comparator.comparingInt(PlayerBodyProvider::getPriority))
+                .sorted(Comparator.comparingInt(PlayerBodyProvider::getPriority).reversed())
                 .toList();
     }
 
     @Override
     public PlayerBody createBody(Player player, float playerScale) {
+        System.out.println(playerScale);
         PlayerBody playerBody = getAvailableBodyProviders(player).getFirst().createBody(player, playerScale);
         PlayerBody previousBody = associatedBodies.put(player.getUUID(), playerBody);
 
