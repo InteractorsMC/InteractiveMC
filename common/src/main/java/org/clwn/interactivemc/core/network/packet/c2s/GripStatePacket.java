@@ -58,6 +58,12 @@ public class GripStatePacket extends BodyPartInteractionPacket {
         return IDENTIFIER;
     }
 
+    @Override
+    public void encode(FriendlyByteBuf buf) {
+        super.encode(buf);
+        buf.writeEnum(this.gripState);
+    }
+
     /**
      * Handles the grab request on the server side.
      * <p>

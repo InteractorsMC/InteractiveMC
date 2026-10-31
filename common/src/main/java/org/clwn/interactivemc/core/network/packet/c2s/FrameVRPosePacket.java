@@ -98,9 +98,6 @@ public class FrameVRPosePacket implements NetworkPacket {
     public void handle(@Nullable PacketContext context) {
         if (context == null) return;
 
-        InteractivityAPI.getInstance().getPhysicsPipeline().getPhysicsWorld(context.player().level()).execute(() ->
-        InteractiveMCApi.getInstance().getPlayerBodyManager().getPlayerBody(context.player())
-                .applyTrackingData(this.pose)
-        );
+        InteractiveMCApi.getInstance().getPlayerBodyManager().getPlayerBody(context.player()).applyTrackingData(this.pose);
     }
 }

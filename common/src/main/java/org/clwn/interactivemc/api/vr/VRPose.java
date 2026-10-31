@@ -9,9 +9,10 @@
 package org.clwn.interactivemc.api.vr;
 
 import org.clwn.interactivemc.api.body.PlayerBodyPart;
+import org.jetbrains.annotations.Nullable;
 
 public interface VRPose {
-    VRBodyPartData getBodyPartData(PlayerBodyPart bodyPart);
+    @Nullable VRBodyPartData getBodyPartData(PlayerBodyPart bodyPart);
     boolean isLeftHanded();
     float getPlayerScale();
 }

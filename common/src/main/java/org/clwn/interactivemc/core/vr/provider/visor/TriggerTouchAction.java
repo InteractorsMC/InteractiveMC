@@ -41,7 +41,7 @@ public class TriggerTouchAction extends VRActionKey {
     }
 
     public void setPressAction(TriggerPressAction pressAction) {
-        if (this.pressAction == null) {
+        if (this.pressAction != null) {
             return;
         }
         this.pressAction = pressAction;

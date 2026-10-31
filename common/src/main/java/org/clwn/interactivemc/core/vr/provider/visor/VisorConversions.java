@@ -21,6 +21,7 @@ import org.clwn.interactivity.api.util.math.Conversions;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
+import org.joml.Vector3d;
 import org.joml.Vector3f;
 import org.vmstudio.visor.api.common.HandType;
 import org.vmstudio.visor.api.common.player.VRPlayerPose;
@@ -36,44 +37,27 @@ public class VisorConversions {
 
     public static org.clwn.interactivemc.api.vr.VRPose toInteractivemcType(
             VRPlayerPose pose,
-            boolean isLeftHanded,
-            @Nullable Vector3f relativeTo
+            boolean isLeftHanded
             ) {
-        if (relativeTo == null) {
-            relativeTo = new Vector3f(0, 0, 0);
-        }
 
         // todo
-        VRBodyPartData fallback = new VRBodyPartData() {
-            @Override
-            public RVec3Arg getPosition() {
-                return new RVec3();
-            }
-
-            @Override
-            public QuatArg getRotation() {
-                return new Quat();
-            }
-
-            @Override
-            public Vec3Arg getDirection() {
-                return new Vec3();
-            }
-        };
+        VRBodyPartData fallback = null;
 
         Map<PlayerBodyPart, VRBodyPartData> map = new EnumMap<>(PlayerBodyPart.class);
 
-        map.put(handToBodyPart(HandType.MAIN), toInteractivemcType(pose.getHand(HandType.MAIN), relativeTo));
-        map.put(handToBodyPart(HandType.OFFHAND), toInteractivemcType(pose.getHand(HandType.OFFHAND), relativeTo));
-        map.put(PlayerBodyPart.WAIST, toInteractivemcType(pose.getTrackers().getWaist(), relativeTo, fallback));
-        map.put(PlayerBodyPart.RIGHT_SHOULDER, toInteractivemcType(pose.getTrackers().getWaist(), relativeTo, fallback));
-        map.put(PlayerBodyPart.RIGHT_FOREARM, toInteractivemcType(pose.getTrackers().getWaist(), relativeTo, fallback));
-        map.put(PlayerBodyPart.RIGHT_HIP, toInteractivemcType(pose.getTrackers().getWaist(), relativeTo, fallback));
-        map.put(PlayerBodyPart.RIGHT_SHIN, toInteractivemcType(pose.getTrackers().getWaist(), relativeTo, fallback));
-        map.put(PlayerBodyPart.LEFT_SHOULDER, toInteractivemcType(pose.getTrackers().getWaist(), relativeTo, fallback));
-        map.put(PlayerBodyPart.LEFT_FOREARM, toInteractivemcType(pose.getTrackers().getWaist(), relativeTo, fallback));
-        map.put(PlayerBodyPart.LEFT_HIP, toInteractivemcType(pose.getTrackers().getWaist(), relativeTo, fallback));
-        map.put(PlayerBodyPart.LEFT_SHIN, toInteractivemcType(pose.getTrackers().getWaist(), relativeTo, fallback));
+        map.put(handToBodyPart(HandType.MAIN), toInteractivemcType(pose.getHand(HandType.MAIN)));
+        map.put(handToBodyPart(HandType.OFFHAND), toInteractivemcType(pose.getHand(HandType.OFFHAND)));
+
+        map.put(PlayerBodyPart.HEAD, toInteractivemcType(pose.getHmd()));
+        map.put(PlayerBodyPart.WAIST, toInteractivemcType(pose.getTrackers().getWaist(), fallback));
+
+        map.put(PlayerBodyPart.RIGHT_SHOULDER, toInteractivemcType(pose.getTrackers().getRightElbow(), fallback));
+        map.put(PlayerBodyPart.RIGHT_HIP, toInteractivemcType(pose.getTrackers().getRightKnee(), fallback));
+        map.put(PlayerBodyPart.RIGHT_SHIN, toInteractivemcType(pose.getTrackers().getWaist(), fallback));
+
+        map.put(PlayerBodyPart.LEFT_SHOULDER, toInteractivemcType(pose.getTrackers().getWaist(), fallback));
+        map.put(PlayerBodyPart.LEFT_HIP, toInteractivemcType(pose.getTrackers().getWaist(), fallback));
+        map.put(PlayerBodyPart.LEFT_SHIN, toInteractivemcType(pose.getTrackers().getWaist(), fallback));
 
         return new VRPoseImpl(
                 map,
@@ -82,15 +66,15 @@ public class VisorConversions {
         );
     }
 
-    public static VRBodyPartData toInteractivemcType(@Nullable VRPose pose, Vector3f relativeTo, VRBodyPartData fallback) {
+    public static VRBodyPartData toInteractivemcType(@Nullable VRPose pose, VRBodyPartData fallback) {
         if (pose == null) {
             return fallback;
         }
 
-        return toInteractivemcType(pose, relativeTo);
+        return toInteractivemcType(pose);
     }
 
-    public static VRBodyPartData toInteractivemcType(@NotNull VRPose pose, Vector3f relativeTo) {
+    public static VRBodyPartData toInteractivemcType(@NotNull VRPose pose) {
         return new VRBodyPartDataImpl(
                 Conversions.toJolt(pose.getPositionVec3()),
                 Conversions.toJolt(pose.getRotation().getNormalizedRotation(new Quaternionf())),

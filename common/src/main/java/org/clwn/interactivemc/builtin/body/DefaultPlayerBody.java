@@ -8,7 +8,10 @@
 
 package org.clwn.interactivemc.builtin.body;
 
+import com.github.stephengold.joltjni.Quat;
+import com.github.stephengold.joltjni.RVec3;
 import com.github.stephengold.joltjni.Vec3;
+import com.github.stephengold.joltjni.enumerate.EConstraintSpace;
 import com.github.stephengold.joltjni.operator.Op;
 import com.github.stephengold.joltjni.readonly.RVec3Arg;
 import com.github.stephengold.joltjni.readonly.Vec3Arg;
@@ -16,132 +19,180 @@ import net.minecraft.world.entity.player.Player;
 import org.clwn.interactivemc.api.body.PlayerBody;
 import org.clwn.interactivemc.api.body.PlayerBodyPart;
 import org.clwn.interactivemc.api.vr.VRPose;
+import org.clwn.interactivemc.builtin.registry.BodyRegistry;
 import org.clwn.interactivity.api.InteractivityAPI;
 import org.clwn.interactivity.api.physics.body.Body;
-import org.clwn.interactivity.api.physics.world.SimulatedPhysicsWorld;
+import org.clwn.interactivity.api.physics.body.RemovalReason;
+import org.clwn.interactivity.api.physics.constraint.ConstraintType;
+import org.clwn.interactivity.api.physics.world.ServerPhysicsWorld;
+import org.clwn.interactivity.api.util.math.Conversions;
 
 import java.util.EnumMap;
 
+/**
+ * Ragdoll of a player: every {@link PlayerBodyPart} is a body connected to its parent with a constraint.
+ * <p>
+ * The rest pose faces -Z with the arms hanging down and the forearms pointing forward, all bodies have identity rotation.
+ */
+// todo: refactor; ai were involved into this class and made some mess imo
 public class DefaultPlayerBody implements PlayerBody {
-    private final EnumMap<PlayerBodyPart, Body> bodyByBodyPart = new EnumMap<>(PlayerBodyPart.class);
-    private enum PlayerModelPart {
-        HEAD(
-                PlayerBodyPart.HEAD,
-                new Vec3(0.5f, 0.5f, 0.5f),
-                new Vec3(0f, 0f, 0f),
-                new Vec3(0d, 0.035f, 0.1f),
-                new Vec3(0f, 0f, 0f)
-        );
+    /**
+     * The vanilla player model is 32 pixels tall.
+     */
+    private static final float PIXEL = 1.8f / 32f;
 
-        public final PlayerBodyPart playerBodyPart;
-        public final Vec3Arg size;
-        private final Vec3Arg localPivot;
-        private final Vec3Arg trackingOffset;
-        private final Vec3Arg grabPoint;
+    private final Player player;
+    private final ServerPhysicsWorld world;
 
-        PlayerModelPart(PlayerBodyPart playerBodyPart, Vec3 size, Vec3 localPivot, Vec3Arg trackingOffset, Vec3Arg grabPoint) {
-            this.playerBodyPart = playerBodyPart;
-            this.size = size;
-            this.localPivot = localPivot;
-            this.trackingOffset = trackingOffset;
-            this.grabPoint = grabPoint;
-        }
-    }
+    private final EnumMap<PlayerBodyPart, DefaultPlayerRigidBody> bodyParts = new EnumMap<>(PlayerBodyPart.class);
 
     public DefaultPlayerBody(Player player, float playerScale) {
-        System.out.println("hello");
-        System.out.println(playerScale);
-
-        for (PlayerModelPart modelPart : PlayerModelPart.values()) {
-            Body body = createBodyPart(modelPart, player, playerScale);
-            this.bodyByBodyPart.put(modelPart.playerBodyPart, body);
+        if (!(InteractivityAPI.getInstance().getPhysicsPipeline().getPhysicsWorld(player.level()) instanceof ServerPhysicsWorld serverWorld)) {
+            throw new IllegalArgumentException("Player body can be created only in a server physics world");
         }
+
+        this.player = player;
+        this.world = serverWorld;
+
+        spawnRagdoll(playerScale);
     }
 
-    private Body createBodyPart(PlayerModelPart modelPart, Player player, float playerScale) {
-        System.out.println("player scale: " + playerScale);
-        Vec3 halfExtents = Op.star(size)
+    private void spawnRagdoll(float scale) {
+        RVec3 origin = Conversions.toJolt(player.position());
+        Vec3 noOffset = new Vec3();
 
-        if (!(InteractivityAPI.getInstance().getPhysicsPipeline().getPhysicsWorld(player.level()) instanceof SimulatedPhysicsWorld physicsWorld)) {
-            return null;
-        }
+        // Tracking positions are at the eyes and at the hand tips
+        Vec3 headTrackingOffset = new Vec3(0f, 0.035f, 0.1f);
+        Vec3 forearmTrackingOffset = pixels(0, 0, 3);
+        Vec3 forearmGrabPoint = pixels(0, 0, -3);
 
-        VxTransform transform = new VxTransform(
-                VxConversions.toJolt(player.position().add(partType.getLocalPivot().multiply(playerScale, playerScale, playerScale)).add(new net.minecraft.world.phys.Vec3(0, 2, 0))),
-                new Quat()
+        DefaultPlayerRigidBody waist = createBodyPart(PlayerBodyPart.WAIST, origin, scale, pixels(0, 18, 0), pixels(8, 12, 4), noOffset, noOffset);
+        DefaultPlayerRigidBody head = createBodyPart(PlayerBodyPart.HEAD, origin, scale, pixels(0, 28, 0), pixels(8, 8, 8), headTrackingOffset, noOffset);
+
+        DefaultPlayerRigidBody rightShoulder = createBodyPart(PlayerBodyPart.RIGHT_SHOULDER, origin, scale, pixels(6, 21, 0), pixels(4, 6, 4), noOffset, noOffset);
+        DefaultPlayerRigidBody rightForearm = createBodyPart(PlayerBodyPart.RIGHT_FOREARM, origin, scale, pixels(6, 18, -3), pixels(4, 4, 6), forearmTrackingOffset, forearmGrabPoint);
+        DefaultPlayerRigidBody rightHip = createBodyPart(PlayerBodyPart.RIGHT_HIP, origin, scale, pixels(2, 9, 0), pixels(4, 6, 4), noOffset, noOffset);
+        DefaultPlayerRigidBody rightShin = createBodyPart(PlayerBodyPart.RIGHT_SHIN, origin, scale, pixels(2, 3, 0), pixels(4, 6, 4), noOffset, noOffset);
+
+        DefaultPlayerRigidBody leftShoulder = createBodyPart(PlayerBodyPart.LEFT_SHOULDER, origin, scale, pixels(-6, 21, 0), pixels(4, 6, 4), noOffset, noOffset);
+        DefaultPlayerRigidBody leftForearm = createBodyPart(PlayerBodyPart.LEFT_FOREARM, origin, scale, pixels(-6, 18, -3), pixels(4, 4, 6), forearmTrackingOffset, forearmGrabPoint);
+        DefaultPlayerRigidBody leftHip = createBodyPart(PlayerBodyPart.LEFT_HIP, origin, scale, pixels(-2, 9, 0), pixels(4, 6, 4), noOffset, noOffset);
+        DefaultPlayerRigidBody leftShin = createBodyPart(PlayerBodyPart.LEFT_SHIN, origin, scale, pixels(-2, 3, 0), pixels(4, 6, 4), noOffset, noOffset);
+
+        Vec3 up = new Vec3(0f, 1f, 0f);
+        Vec3 down = new Vec3(0f, -1f, 0f);
+        Vec3 forward = new Vec3(0f, 0f, -1f);
+        Vec3 right = new Vec3(1f, 0f, 0f);
+
+        float quarterTurn = (float) (Math.PI / 2);
+
+        createSwingTwistJoint(waist, head, origin, scale, pixels(0, 24, 0), up, right, 1f, 1f, 1.4f);
+
+        createSwingTwistJoint(waist, rightShoulder, origin, scale, pixels(6, 23, 0), down, right, 2.6f, 2.6f, quarterTurn);
+        createSwingTwistJoint(rightShoulder, rightForearm, origin, scale, pixels(6, 18, 0), forward, up, quarterTurn, quarterTurn, quarterTurn);
+        createSwingTwistJoint(waist, rightHip, origin, scale, pixels(2, 12, 0), down, right, 0.8f, 1.75f, 0.8f);
+        createKneeJoint(rightHip, rightShin, origin, scale, pixels(2, 6, 0));
+
+        createSwingTwistJoint(waist, leftShoulder, origin, scale, pixels(-6, 23, 0), down, right, 2.6f, 2.6f, quarterTurn);
+        createSwingTwistJoint(leftShoulder, leftForearm, origin, scale, pixels(-6, 18, 0), forward, up, quarterTurn, quarterTurn, quarterTurn);
+        createSwingTwistJoint(waist, leftHip, origin, scale, pixels(-2, 12, 0), down, right, 0.8f, 1.75f, 0.8f);
+        createKneeJoint(leftHip, leftShin, origin, scale, pixels(-2, 6, 0));
+    }
+
+    private static Vec3 pixels(float x, float y, float z) {
+        return new Vec3(x * PIXEL, y * PIXEL, z * PIXEL);
+    }
+
+    private DefaultPlayerRigidBody createBodyPart(
+            PlayerBodyPart bodyPart, RVec3Arg origin, float scale,
+            Vec3Arg center, Vec3Arg size, Vec3Arg trackingOffset, Vec3Arg grabPoint
+    ) {
+        Vec3 scaledSize = Op.star(scale, size);
+        Vec3 scaledTrackingOffset = Op.star(scale, trackingOffset);
+        Vec3 scaledGrabPoint = Op.star(scale, grabPoint);
+
+        DefaultPlayerRigidBody body = world.getBodyManager().spawnBody(
+                BodyRegistry.DEFAULT_PLAYER_BODY,
+                Op.plus(origin, Op.star(scale, center)),
+                new Quat(),
+                rigidBody -> rigidBody.init(scaledSize, bodyPart.ordinal(), scaledTrackingOffset, scaledGrabPoint)
         );
 
-        PlayerBodyPartRigidBody bodyPart = world.getBodyManager().createBody(
-                BodyRegistry.PLAYER_BODY_PART,
-                transform,
-                EMotionType.Dynamic,
-                EActivation.Activate,
-                body -> {
-                    body.setServerData(PlayerBodyPartRigidBody.DATA_HALF_EXTENTS, halfExtents);
-                    body.setServerData(PlayerBodyPartRigidBody.DATA_PLAYER_ID, player.getUUID());
-                    body.setServerData(PlayerBodyPartRigidBody.DATA_BODY_PART, partType);
-                }
-        );
+        bodyParts.put(bodyPart, body);
+        return body;
+    }
 
-        try (SixDofConstraintSettings settings = new SixDofConstraintSettings()) {
-            settings.setSpace(EConstraintSpace.LocalToBodyCom);
+    private void createSwingTwistJoint(
+            Body parent, Body child, RVec3Arg origin, float scale,
+            Vec3Arg pivot, Vec3Arg twistAxis, Vec3Arg planeAxis,
+            float normalHalfCone, float planeHalfCone, float maxTwist
+    ) {
+        RVec3 position = Op.plus(origin, Op.star(scale, pivot));
 
-            settings.setPosition1(new RVec3());
-            settings.setPosition2(new RVec3());
+        world.getConstraintManager().createConstraint(parent, child, ConstraintType.SWING_TWIST, settings -> {
+            settings.setSpace(EConstraintSpace.WorldSpace);
+            settings.setPosition1(position);
+            settings.setPosition2(position);
+            settings.setTwistAxis1(twistAxis);
+            settings.setTwistAxis2(twistAxis);
+            settings.setPlaneAxis1(planeAxis);
+            settings.setPlaneAxis2(planeAxis);
+            settings.setNormalHalfConeAngle(normalHalfCone);
+            settings.setPlaneHalfConeAngle(planeHalfCone);
+            settings.setTwistMinAngle(-maxTwist);
+            settings.setTwistMaxAngle(maxTwist);
+        });
+    }
 
-            settings.setAxisX1(new Vec3(1f, 0f, 0f));
-            settings.setAxisY1(new Vec3(0f, 1f, 0f));
-            settings.setAxisX2(new Vec3(1f, 0f, 0f));
-            settings.setAxisY2(new Vec3(0f, 1f, 0f));
+    private void createKneeJoint(Body hip, Body shin, RVec3Arg origin, float scale, Vec3Arg pivot) {
+        RVec3 position = Op.plus(origin, Op.star(scale, pivot));
 
-            settings.setLimitedAxis(EAxis.TranslationX, -0.5f, 0.5f);
-            settings.setLimitedAxis(EAxis.TranslationY, -0.5f, 0.5f);
-            settings.setLimitedAxis(EAxis.TranslationZ, -0.5f, 0.5f);
-            settings.setLimitedAxis(EAxis.RotationX, -0.5f, 0.5f);
-            settings.setLimitedAxis(EAxis.RotationY, -0.5f, 0.5f);
-            settings.setLimitedAxis(EAxis.RotationZ, -0.5f, 0.5f);
-
-            MotorSettings linearMotor = new MotorSettings(6.0f, 1.0f, 90f / (VxJoltBridge.INSTANCE.getJoltBody(world, bodyPart.getBodyId()).getMotionProperties().getInverseMass()), 0f);
-            settings.setMotorSettings(EAxis.TranslationX, linearMotor);
-            settings.setMotorSettings(EAxis.TranslationY, linearMotor);
-            settings.setMotorSettings(EAxis.TranslationZ, linearMotor);
-
-            MotorSettings angularMotor = new MotorSettings(18.0f, 1.0f, 0f, 1600.0f);
-            settings.setMotorSettings(EAxis.RotationX, angularMotor);
-            settings.setMotorSettings(EAxis.RotationY, angularMotor);
-            settings.setMotorSettings(EAxis.RotationZ, angularMotor);
-
-            // Create the constraint. It will be activated automatically once both bodies are loaded.
-            VxConstraint constraint = world.getConstraintManager().createConstraint(settings, bodyPartGhost.getPhysicsId(), bodyPart.getPhysicsId());
-            constraint.setPersistent(false);
-            bodyPartGhost.setLinkedConstraint(constraint);
-        }
-
-        return new PlayerBodyPartData(bodyPart.getPhysicsId(), bodyPartGhost.getPhysicsId(), TriggerState.RELEASE, null);
+        world.getConstraintManager().createConstraint(hip, shin, ConstraintType.HINGE, settings -> {
+            settings.setSpace(EConstraintSpace.WorldSpace);
+            settings.setPoint1(position);
+            settings.setPoint2(position);
+            settings.setHingeAxis1(1f, 0f, 0f);
+            settings.setHingeAxis2(1f, 0f, 0f);
+            settings.setNormalAxis1(0f, -1f, 0f);
+            settings.setNormalAxis2(0f, -1f, 0f);
+            // Negative angles move the shin backwards
+            settings.setLimitsMin(-2.4f);
+            settings.setLimitsMax(0f);
+        });
     }
 
     @Override
     public Body getBodyPart(PlayerBodyPart bodyPart) {
-        return null;
+        return bodyParts.get(bodyPart);
     }
 
     @Override
     public RVec3Arg getBodyPartGrabPoint(PlayerBodyPart bodyPart) {
-        return null;
+        DefaultPlayerRigidBody body = bodyParts.get(bodyPart);
+
+        return Op.plus(
+                Conversions.toJolt(body.getPosition()),
+                Op.star(Conversions.toJolt(body.getRotation()), body.getGrabPoint())
+        );
     }
 
     @Override
     public void applyTrackingData(VRPose vrPose) {
-
+        // todo: every missing body part tracker should have fallback value
+        // Body parts without data have no target, so they just follow their joints
+        bodyParts.forEach((bodyPart, body) -> body.setTrackingTarget(vrPose.getBodyPartData(bodyPart)));
     }
 
     @Override
     public void resize(float newScale) {
-
+        remove();
+        spawnRagdoll(newScale);
     }
 
     @Override
     public void remove() {
-
+        // Constraints are removed together with their bodies
+        bodyParts.values().forEach(body -> world.getBodyManager().removeBody(body, RemovalReason.DISCARD));
+        bodyParts.clear();
     }
 }

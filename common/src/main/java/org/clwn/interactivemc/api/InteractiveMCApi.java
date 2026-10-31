@@ -9,10 +9,11 @@
 package org.clwn.interactivemc.api;
 
 import org.clwn.interactivemc.api.body.PlayerBodyManager;
+import org.clwn.interactivemc.core.InteractiveMCApiImpl;
 
 public interface InteractiveMCApi {
     static InteractiveMCApi getInstance() {
-        return null;
+        return InteractiveMCApiImpl.INSTANCE;
     }
 
     PlayerBodyManager getPlayerBodyManager();

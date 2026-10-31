@@ -69,7 +69,7 @@ public class VisorDataProvider implements VRDataProvider {
                 }
             };
         }
-        return VisorConversions.toInteractivemcType(vrPlayer.getPoseData(), vrPlayer.isLeftHanded(), null);
+        return VisorConversions.toInteractivemcType(vrPlayer.getPoseData(), vrPlayer.isLeftHanded());
     }
 
     @Override
@@ -79,12 +79,13 @@ public class VisorDataProvider implements VRDataProvider {
 
     @Override
     public void initClient(TriggerStateUpdateListener triggerStateUpdateListener, GripStateUpdateListener gripStateUpdateListener) {
-
+        this.triggerStateUpdateListener = triggerStateUpdateListener;
+        this.gripStateUpdateListener = gripStateUpdateListener;
     }
 
     @Override
     public void startPoseUpdate(Consumer<VRPose> vrPoseUpdateListener) {
-
+        this.vrPoseUpdateListener = vrPoseUpdateListener;
     }
 
     @Override

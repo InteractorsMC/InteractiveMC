@@ -12,6 +12,7 @@ import com.mojang.logging.LogUtils;
 import org.clwn.interactivemc.api.vr.VRProvider;
 import org.clwn.interactivemc.builtin.InteractiveMCBuiltin;
 import org.clwn.interactivemc.core.client.InteractiveMCClient;
+import org.clwn.interactivemc.core.network.PacketRegistry;
 import org.clwn.interactivemc.core.util.platform.Services;
 import org.slf4j.Logger;
 
@@ -22,16 +23,12 @@ public class InteractiveMC {
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public static void init() {
-        ServiceLoader
-                .load(VRProvider.class)
-                .stream()
-                .forEach(
-                        (provider) -> System.out.println(provider.get())
-                );
         VRProvider.CURRENT_VR_PROVIDER.getDataProvider().init();
         if (Services.PLATFORM.isClientEnvironment()) {
             InteractiveMCClient.init();
         }
+
+        PacketRegistry.registerPackets();
 
         InteractiveMCBuiltin.init();
     }

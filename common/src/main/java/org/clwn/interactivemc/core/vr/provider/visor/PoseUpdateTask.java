@@ -10,8 +10,6 @@ package org.clwn.interactivemc.core.vr.provider.visor;
 
 import net.minecraft.client.player.LocalPlayer;
 import org.clwn.interactivemc.api.vr.VRPose;
-import org.clwn.interactivemc.core.network.packet.c2s.FrameVRPosePacket;
-import org.clwn.interactivity.api.InteractivityAPI;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.vmstudio.visor.api.VisorAPI;
@@ -29,8 +27,8 @@ public class PoseUpdateTask extends VisorTask {
     @Override
     protected void onRun(@Nullable LocalPlayer player) {
         VRLocalPlayer localPlayer = VisorAPI.client().getVRLocalPlayer();
-        VRPose vrPose = VisorConversions.toInteractivemcType(localPlayer.getPoseData(PlayerPoseType.RENDER), localPlayer.isLeftHanded(), null);
-        InteractivityAPI.getInstance().getNetworkManager().sendPacketToServer(new FrameVRPosePacket(vrPose));
+        VRPose vrPose = VisorConversions.toInteractivemcType(localPlayer.getPoseData(PlayerPoseType.RENDER), localPlayer.isLeftHanded());
+        VisorDataProvider.INSTANCE.vrPoseUpdateListener.accept(vrPose);
     }
 
     @Override

@@ -27,13 +27,11 @@ dependencies {
     // VR
     "modImplementation"(commonMod.modrinth("visor", "${commonMod.dep("visor")}-fabric"))
 
-    // todo: probably remove this because this is vivecraft dependencies
-    runtimeOnly("com.illposed.osc:javaosc-core:0.9")
-    runtimeOnly("com.github.bhaptics:tact-java:0.1.4")
-    runtimeOnly("org.java-websocket:Java-WebSocket:1.5.1")
+    val lwjglVersion = commonMod.dep("lwjgl")
+    runtimeOnly("org.lwjgl:lwjgl-openxr:$lwjglVersion")
+    runtimeOnly("org.lwjgl:lwjgl-openxr:$lwjglVersion:natives-linux")
+    runtimeOnly("org.lwjgl:lwjgl-openxr:$lwjglVersion:natives-windows")
 
-    runtimeOnly("com.electronwill.night-config:toml:3.6.6")
-    runtimeOnly("com.electronwill.night-config:core:3.6.6")
 }
 
 loom {

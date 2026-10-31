@@ -21,9 +21,9 @@ public class InteractiveMCClient {
         ClientLevelLifecycleEvents.LEVEL_LOAD_EVENT.subscribe(event ->
                 VRProvider.CURRENT_VR_PROVIDER.getDataProvider().startPoseUpdate(
                         vrPose -> InteractivityAPI.getInstance()
-                                .getNetworkManager()
-                                .sendPacketToServer(new FrameVRPosePacket(vrPose))
-                )
+                                    .getNetworkManager()
+                                    .sendPacketToServer(new FrameVRPosePacket(vrPose)))
+
         );
 
         ClientLevelLifecycleEvents.LEVEL_UNLOAD_EVENT.subscribe(event ->

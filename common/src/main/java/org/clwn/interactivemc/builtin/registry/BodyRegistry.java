@@ -8,17 +8,18 @@
 
 package org.clwn.interactivemc.builtin.registry;
 
-import lombok.Getter;
+import org.clwn.interactivemc.builtin.body.DefaultPlayerBodyRenderer;
 import org.clwn.interactivemc.builtin.body.DefaultPlayerRigidBody;
 import org.clwn.interactivemc.core.util.InteractiveMCIdentifier;
 import org.clwn.interactivity.api.InteractivityAPI;
+import org.clwn.interactivity.api.client.InteractivityClientAPI;
 import org.clwn.interactivity.api.physics.behavior.DataSyncBehavior;
+import org.clwn.interactivity.api.physics.behavior.EventListenerBehavior;
 import org.clwn.interactivity.api.physics.behavior.RigidBehavior;
 import org.clwn.interactivity.api.physics.body.BodyType;
 
 public class BodyRegistry {
-    @Getter
-    private static BodyType<DefaultPlayerRigidBody> DEFAULT_PLAYER_BODY;
+    public static BodyType<DefaultPlayerRigidBody> DEFAULT_PLAYER_BODY;
 
     public static void register() {
         DEFAULT_PLAYER_BODY = InteractivityAPI.getInstance().getBodyTypeRegistry().registerBodyType(
@@ -28,6 +29,12 @@ public class BodyRegistry {
                 b -> b
                         .addBehavior(new RigidBehavior(DefaultPlayerRigidBody::createJoltBody))
                         .addBehavior(new DataSyncBehavior(DefaultPlayerRigidBody::writeData, DefaultPlayerRigidBody::readData))
+                        .addBehavior(new EventListenerBehavior(false))
+        );
+
+        InteractivityClientAPI.getInstance().getBodyRendererRegistry().register(
+                DEFAULT_PLAYER_BODY,
+                 new DefaultPlayerBodyRenderer()
         );
     }
 }
