@@ -42,13 +42,18 @@ final class PlayerMesh {
      */
     private static final Quaternionf FOREARM_REST = new Quaternionf().rotationX((float) (Math.PI / 2));
 
+    /**
+     * Rings per arm part, which keep the arm at its width when it twists. Legs only bend, so they don't need more than one.
+     */
+    private static final int ARM_RINGS = 4;
+
     private static final Map<PlayerBodyPart, Part> WIDE = build(false);
     private static final Map<PlayerBodyPart, Part> SLIM = build(true);
 
     /**
-     * @param onJoint whether the vertex is on the cut between this part and its neighbour
+     * @param jointWeight how much the vertex follows the joint: 1 on the cut between this part and its neighbour, 0 on the far end of the part
      */
-    record Vertex(float x, float y, float z, float u, float v, float nx, float ny, float nz, boolean onJoint) {
+    record Vertex(float x, float y, float z, float u, float v, float nx, float ny, float nz, float jointWeight) {
     }
 
     /**
@@ -85,29 +90,29 @@ final class PlayerMesh {
 
     private static void arm(Map<PlayerBodyPart, Part> parts, PlayerBodyPart upper, PlayerBodyPart lower, float x, ModelPart... modelParts) {
         Vector3f elbow = new Vector3f(x, 18, 0);
-        parts.put(upper, new Part(half(elbow, true, modelParts), new Vector3f(0, -3, 0), NO_ROTATION, lower));
-        parts.put(lower, new Part(half(elbow, false, modelParts), new Vector3f(0, 0, 3), FOREARM_REST, upper));
+        parts.put(upper, new Part(half(elbow, true, ARM_RINGS, modelParts), new Vector3f(0, -3, 0), NO_ROTATION, lower));
+        parts.put(lower, new Part(half(elbow, false, ARM_RINGS, modelParts), new Vector3f(0, 0, 3), FOREARM_REST, upper));
     }
 
     private static void leg(Map<PlayerBodyPart, Part> parts, PlayerBodyPart upper, PlayerBodyPart lower, float x, ModelPart... modelParts) {
         Vector3f knee = new Vector3f(x, 6, 0);
-        parts.put(upper, new Part(half(knee, true, modelParts), new Vector3f(0, -3, 0), NO_ROTATION, lower));
-        parts.put(lower, new Part(half(knee, false, modelParts), new Vector3f(0, 3, 0), NO_ROTATION, upper));
+        parts.put(upper, new Part(half(knee, true, 1, modelParts), new Vector3f(0, -3, 0), NO_ROTATION, lower));
+        parts.put(lower, new Part(half(knee, false, 1, modelParts), new Vector3f(0, 3, 0), NO_ROTATION, upper));
     }
 
     private static List<Vertex> whole(Vector3f center, ModelPart... modelParts) {
         List<Vertex> vertices = new ArrayList<>();
         for (float[] vertex : capture(modelParts)) {
-            vertices.add(toVertex(vertex, center, false));
+            vertices.add(toVertex(vertex, center, 0f));
         }
         return vertices;
     }
 
     /**
      * The part of the geometry above or below the joint. A face crossing the joint is cut by moving its vertices on the
-     * wrong side along their edge, with the texture coordinates following them.
+     * wrong side along their edge, with the texture coordinates following them. A cut face is then split into rings.
      */
-    private static List<Vertex> half(Vector3f joint, boolean above, ModelPart... modelParts) {
+    private static List<Vertex> half(Vector3f joint, boolean above, int rings, ModelPart... modelParts) {
         List<float[]> captured = capture(modelParts);
         List<Vertex> vertices = new ArrayList<>();
 
@@ -117,34 +122,60 @@ final class PlayerMesh {
                 continue;
             }
 
-            for (int corner = 0; corner < 4; corner++) {
-                float[] vertex = quad.get(corner);
-                if (isKept(vertex, joint.y, above)) {
-                    vertices.add(toVertex(vertex, joint, false));
-                    continue;
+            if (quad.stream().allMatch(vertex -> isKept(vertex, joint.y, above))) {
+                for (float[] vertex : quad) {
+                    vertices.add(toVertex(vertex, joint, 0f));
                 }
+                continue;
+            }
 
-                // On a box face exactly one of the two adjacent corners is on the kept side
-                float[] next = quad.get((corner + 1) % 4);
-                float[] kept = isKept(next, joint.y, above) ? next : quad.get((corner + 3) % 4);
-                float t = (joint.y - vertex[1]) / (kept[1] - vertex[1]);
+            // On a box face exactly two adjacent corners are on the kept side. Start at them to keep the winding
+            int first = 0;
+            while (!isKept(quad.get(first), joint.y, above) || !isKept(quad.get((first + 1) % 4), joint.y, above)) {
+                first++;
+            }
 
-                float[] cut = vertex.clone();
-                for (int c = 0; c < 5; c++) {
-                    cut[c] += t * (kept[c] - vertex[c]);
-                }
-                vertices.add(toVertex(cut, joint, true));
+            float[] keptA = quad.get(first);
+            float[] keptB = quad.get((first + 1) % 4);
+            float[] cutB = cut(quad.get((first + 2) % 4), keptB, joint.y);
+            float[] cutA = cut(quad.get((first + 3) % 4), keptA, joint.y);
+
+            for (int ring = 0; ring < rings; ring++) {
+                float near = (float) ring / rings;
+                float far = (float) (ring + 1) / rings;
+                vertices.add(toVertex(lerp(keptA, cutA, near), joint, near));
+                vertices.add(toVertex(lerp(keptB, cutB, near), joint, near));
+                vertices.add(toVertex(lerp(keptB, cutB, far), joint, far));
+                vertices.add(toVertex(lerp(keptA, cutA, far), joint, far));
             }
         }
         return vertices;
+    }
+
+    /**
+     * @return the point on the edge from {@code vertex} to {@code kept} which is at the height of the joint
+     */
+    private static float[] cut(float[] vertex, float[] kept, float jointY) {
+        return lerp(vertex, kept, (jointY - vertex[1]) / (kept[1] - vertex[1]));
+    }
+
+    /**
+     * Interpolates the position and the texture coordinates. The normal is the same on a whole face.
+     */
+    private static float[] lerp(float[] from, float[] to, float t) {
+        float[] result = from.clone();
+        for (int c = 0; c < 5; c++) {
+            result[c] += t * (to[c] - from[c]);
+        }
+        return result;
     }
 
     private static boolean isKept(float[] vertex, float jointY, boolean above) {
         return above ? vertex[1] >= jointY : vertex[1] <= jointY;
     }
 
-    private static Vertex toVertex(float[] v, Vector3f origin, boolean onJoint) {
-        return new Vertex(v[0] - origin.x, v[1] - origin.y, v[2] - origin.z, v[3], v[4], v[5], v[6], v[7], onJoint);
+    private static Vertex toVertex(float[] v, Vector3f origin, float jointWeight) {
+        return new Vertex(v[0] - origin.x, v[1] - origin.y, v[2] - origin.z, v[3], v[4], v[5], v[6], v[7], jointWeight);
     }
 
     /**

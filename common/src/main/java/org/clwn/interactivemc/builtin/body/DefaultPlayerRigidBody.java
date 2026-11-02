@@ -10,6 +10,7 @@ package org.clwn.interactivemc.builtin.body;
 
 import com.github.stephengold.joltjni.*;
 import com.github.stephengold.joltjni.enumerate.EMotionType;
+import com.github.stephengold.joltjni.enumerate.EOverrideMassProperties;
 import com.github.stephengold.joltjni.operator.Op;
 import com.github.stephengold.joltjni.readonly.ConstCollisionGroup;
 import lombok.Getter;
@@ -31,6 +32,33 @@ import org.jetbrains.annotations.Nullable;
 import java.util.UUID;
 
 public class DefaultPlayerRigidBody extends Body {
+    /**
+     * Jolt ignores collisions inside a group when the filters differ, so every body has to use this same instance.
+     * It is in a holder because the natives are not loaded yet when this class is.
+     */
+    private static final class CollisionFilter {
+        static final GroupFilterTable TABLE = createTable();
+
+        private static GroupFilterTable createTable() {
+            GroupFilterTable table = new GroupFilterTable(PlayerBodyPart.values().length);
+            // Only the parts connected with a joint go through each other
+            disable(table, PlayerBodyPart.WAIST, PlayerBodyPart.HEAD);
+            disable(table, PlayerBodyPart.WAIST, PlayerBodyPart.RIGHT_SHOULDER);
+            disable(table, PlayerBodyPart.RIGHT_SHOULDER, PlayerBodyPart.RIGHT_FOREARM);
+            disable(table, PlayerBodyPart.WAIST, PlayerBodyPart.RIGHT_HIP);
+            disable(table, PlayerBodyPart.RIGHT_HIP, PlayerBodyPart.RIGHT_SHIN);
+            disable(table, PlayerBodyPart.WAIST, PlayerBodyPart.LEFT_SHOULDER);
+            disable(table, PlayerBodyPart.LEFT_SHOULDER, PlayerBodyPart.LEFT_FOREARM);
+            disable(table, PlayerBodyPart.WAIST, PlayerBodyPart.LEFT_HIP);
+            disable(table, PlayerBodyPart.LEFT_HIP, PlayerBodyPart.LEFT_SHIN);
+            return table;
+        }
+
+        private static void disable(GroupFilterTable table, PlayerBodyPart a, PlayerBodyPart b) {
+            table.disableCollision(a.ordinal(), b.ordinal());
+        }
+    }
+
     private boolean modifyingAllowed = true;
 
     @Getter
@@ -42,7 +70,7 @@ public class DefaultPlayerRigidBody extends Body {
     @Getter
     private volatile Vec3 size;
 
-    private volatile int collisionSubGroup;
+    private volatile int collisionGroup;
 
     private volatile Vec3 trackingOffset;
 
@@ -66,18 +94,35 @@ public class DefaultPlayerRigidBody extends Body {
                 ShapeSettings shapeSettings = new BoxShapeSettings(
                         new Vec3(playerRigidBody.size.getX() / 2, playerRigidBody.size.getY() / 2, playerRigidBody.size.getZ() / 2)
                 );
-                GroupFilterTable filter = new GroupFilterTable(0);
-                ConstCollisionGroup collisionGroup = new CollisionGroup(filter, 1, playerRigidBody.collisionSubGroup);
+                ConstCollisionGroup collisionGroup = new CollisionGroup(CollisionFilter.TABLE, playerRigidBody.collisionGroup, playerRigidBody.bodyPart.ordinal());
+                MassProperties massProperties = new MassProperties();
                 BodyCreationSettings bcs = new BodyCreationSettings()
         ) {
             bcs.setMotionType(EMotionType.Dynamic);
             bcs.setObjectLayer(ObjectLayer.MOVING.getValue());
             bcs.setCollisionGroup(collisionGroup);
+            massProperties.setMass(getMass(playerRigidBody.bodyPart));
+            bcs.setMassPropertiesOverride(massProperties);
+            bcs.setOverrideMassProperties(EOverrideMassProperties.CalculateInertia);
             return factory.create(shapeSettings, bcs);
         }
     }
 
-    public void init(Player associatedPlayer, PlayerBodyPart bodyPart, Vec3 size, int collisionSubGroup, Vec3 trackingOffset, Vec3 grabPoint) {
+    /**
+     * @return the mass in kg, as the boxes would have a head heavier than the torso with a uniform density
+     */
+    private static float getMass(PlayerBodyPart bodyPart) {
+        return switch (bodyPart) {
+            case HEAD -> 5f;
+            case WAIST -> 34f;
+            case RIGHT_SHOULDER, LEFT_SHOULDER -> 2f;
+            case RIGHT_FOREARM, LEFT_FOREARM -> 1.5f;
+            case RIGHT_HIP, LEFT_HIP -> 7f;
+            case RIGHT_SHIN, LEFT_SHIN -> 4f;
+        };
+    }
+
+    public void init(Player associatedPlayer, PlayerBodyPart bodyPart, Vec3 size, int collisionGroup, Vec3 trackingOffset, Vec3 grabPoint) {
         if (!modifyingAllowed) {
             return;
         }
@@ -85,7 +130,7 @@ public class DefaultPlayerRigidBody extends Body {
         this.associatedPlayerId = associatedPlayer.getUUID();
         this.bodyPart = bodyPart;
         this.size = size;
-        this.collisionSubGroup = collisionSubGroup;
+        this.collisionGroup = collisionGroup;
         this.trackingOffset = trackingOffset;
         this.grabPoint = grabPoint;
         // setSize will be called before body instantination and sync, so data sync is not needed here

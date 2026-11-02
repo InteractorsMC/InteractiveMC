@@ -103,12 +103,22 @@ public class DefaultPlayerBodyRenderer implements BodyRenderer<DefaultPlayerBody
         PoseStack.Pose pose = poseStack.last();
         VertexConsumer buffer = context.lowLevel().getBufferSource().getBuffer(RenderType.entityTranslucent(state.texture));
         Quaternionf toNeighbour = rotationToNeighbour(state);
+        float halfTwist = toNeighbour == null ? 0f : halfTwist(toNeighbour);
+        Quaternionf swing = toNeighbour == null ? null : swingAtJoint(toNeighbour, halfTwist);
         Vector3f position = new Vector3f();
+        Vector3f corner = new Vector3f();
+        Vector3f normal = new Vector3f();
 
         for (PlayerMesh.Vertex vertex : state.part.vertices()) {
+            float weight = vertex.jointWeight();
             position.set(vertex.x(), vertex.y(), vertex.z());
-            if (vertex.onJoint() && toNeighbour != null) {
-                moveToCorner(position, toNeighbour);
+            normal.set(vertex.nx(), vertex.ny(), vertex.nz());
+            if (weight > 0f && swing != null) {
+                // The whole face leans to the corner, so that it stays flat
+                moveToCorner(corner.set(vertex.x(), 0f, vertex.z()), swing);
+                position.add((corner.x - vertex.x()) * weight, corner.y * weight, (corner.z - vertex.z()) * weight);
+                position.rotateY(halfTwist * weight);
+                normal.rotateY(halfTwist * weight);
             }
 
             buffer.addVertex(pose, position.x * toBlocks, position.y * toBlocks, position.z * toBlocks)
@@ -116,7 +126,7 @@ public class DefaultPlayerBodyRenderer implements BodyRenderer<DefaultPlayerBody
                     .setUv(vertex.u(), vertex.v())
                     .setOverlay(OverlayTexture.NO_OVERLAY)
                     .setLight(state.packedLight)
-                    .setNormal(pose, vertex.nx(), vertex.ny(), vertex.nz());
+                    .setNormal(pose, normal.x, normal.y, normal.z);
         }
     }
 
@@ -136,6 +146,32 @@ public class DefaultPlayerBodyRenderer implements BodyRenderer<DefaultPlayerBody
 
         Quaternionf neighbour = state.bones.rotations.get(state.part.neighbour());
         return neighbour == null ? null : new Quaternionf(state.bones.rotations.get(state.bodyPart)).invert().mul(neighbour);
+    }
+
+    /**
+     * The rotation to the neighbour is {@code swing * twist}, where the twist is around the limb, which is the Y axis.
+     * Only the swing bends the limb. Both parts take half of the twist, so the arm winds up towards the joint instead of the
+     * surfaces of the parts being turned against each other there.
+     *
+     * @return half of the twist angle, the neighbour gets the same value with the opposite sign
+     */
+    private static float halfTwist(Quaternionf toNeighbour) {
+        // A bend of 180 degrees has no twist that could be told apart from the swing
+        if (toNeighbour.y * toNeighbour.y + toNeighbour.w * toNeighbour.w < 1e-6f) {
+            return 0f;
+        }
+
+        // The same rotation with a non-negative w, so that it is the shorter way around
+        float sign = toNeighbour.w < 0f ? -1f : 1f;
+        return (float) Math.atan2(sign * toNeighbour.y, sign * toNeighbour.w);
+    }
+
+    /**
+     * @return the swing between both parts after each of them has turned by half of the twist, which has no twist left
+     */
+    private static Quaternionf swingAtJoint(Quaternionf toNeighbour, float halfTwist) {
+        Quaternionf undoTwist = new Quaternionf().rotationY(-halfTwist);
+        return new Quaternionf(undoTwist).mul(toNeighbour).mul(undoTwist);
     }
 
     /**

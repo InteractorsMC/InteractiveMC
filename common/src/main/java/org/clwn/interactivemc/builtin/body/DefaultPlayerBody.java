@@ -11,7 +11,9 @@ package org.clwn.interactivemc.builtin.body;
 import com.github.stephengold.joltjni.Quat;
 import com.github.stephengold.joltjni.RVec3;
 import com.github.stephengold.joltjni.Vec3;
+import com.github.stephengold.joltjni.enumerate.EAxis;
 import com.github.stephengold.joltjni.enumerate.EConstraintSpace;
+import com.github.stephengold.joltjni.enumerate.ESwingType;
 import com.github.stephengold.joltjni.operator.Op;
 import com.github.stephengold.joltjni.readonly.RVec3Arg;
 import com.github.stephengold.joltjni.readonly.Vec3Arg;
@@ -28,6 +30,7 @@ import org.clwn.interactivity.api.physics.world.ServerPhysicsWorld;
 import org.clwn.interactivity.api.util.math.Conversions;
 
 import java.util.EnumMap;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Ragdoll of a player: every {@link PlayerBodyPart} is a body connected to its parent with a constraint.
@@ -40,6 +43,13 @@ public class DefaultPlayerBody implements PlayerBody {
      * The vanilla player model is 32 pixels tall.
      */
     private static final float PIXEL = 1.8f / 32f;
+
+    private static final AtomicInteger NEXT_COLLISION_GROUP = new AtomicInteger();
+
+    /**
+     * Parts of one ragdoll are filtered against each other by {@link DefaultPlayerRigidBody}, parts of different ragdolls always collide.
+     */
+    private final int collisionGroup = NEXT_COLLISION_GROUP.getAndIncrement();
 
     private final Player player;
     private final ServerPhysicsWorld world;
@@ -90,16 +100,22 @@ public class DefaultPlayerBody implements PlayerBody {
 
         float quarterTurn = (float) (Math.PI / 2);
 
-        createSwingTwistJoint(waist, head, origin, scale, pixels(0, 24, 0), up, right, 1f, 1f, 1.4f);
+        // The swing range of a shoulder is centered 30 degrees forward of straight out to the side
+        float shoulderCos = (float) Math.cos(Math.PI / 6);
+        float shoulderSin = (float) Math.sin(Math.PI / 6);
+        float shoulderCone = 2f;
 
-        createSwingTwistJoint(waist, rightShoulder, origin, scale, pixels(6, 23, 0), down, right, 2.6f, 2.6f, quarterTurn);
-        createSwingTwistJoint(rightShoulder, rightForearm, origin, scale, pixels(6, 18, 0), forward, up, quarterTurn, quarterTurn, quarterTurn);
-        createSwingTwistJoint(waist, rightHip, origin, scale, pixels(2, 12, 0), down, right, 0.8f, 1.75f, 0.8f);
+        createSwingTwistJoint(waist, head, origin, scale, pixels(0, 24, 0), up, up, right, 1f, 0.75f, 1.4f);
+
+        createSwingTwistJoint(waist, rightShoulder, origin, scale, pixels(5, 22, 0), new Vec3(shoulderCos, 0f, -shoulderSin), down, new Vec3(shoulderSin, 0f, shoulderCos), shoulderCone, shoulderCone, quarterTurn);
+        createElbowJoint(rightShoulder, rightForearm, origin, scale, pixels(6, 18, 0), forward, right);
+        // Positive twist turns the front of the leg to +X, positive swing around Y lifts it forward, positive swing around Z moves it to +X
+        createSixDofJoint(waist, rightHip, origin, scale, pixels(2, 12, 0), down, right, -0.7f, 0.8f, -0.45f, 2.1f, -0.5f, 0.8f);
         createKneeJoint(rightHip, rightShin, origin, scale, pixels(2, 6, 0));
 
-        createSwingTwistJoint(waist, leftShoulder, origin, scale, pixels(-6, 23, 0), down, right, 2.6f, 2.6f, quarterTurn);
-        createSwingTwistJoint(leftShoulder, leftForearm, origin, scale, pixels(-6, 18, 0), forward, up, quarterTurn, quarterTurn, quarterTurn);
-        createSwingTwistJoint(waist, leftHip, origin, scale, pixels(-2, 12, 0), down, right, 0.8f, 1.75f, 0.8f);
+        createSwingTwistJoint(waist, leftShoulder, origin, scale, pixels(-5, 22, 0), new Vec3(-shoulderCos, 0f, -shoulderSin), down, new Vec3(shoulderSin, 0f, -shoulderCos), shoulderCone, shoulderCone, quarterTurn);
+        createElbowJoint(leftShoulder, leftForearm, origin, scale, pixels(-6, 18, 0), forward, right);
+        createSixDofJoint(waist, leftHip, origin, scale, pixels(-2, 12, 0), down, right, -0.8f, 0.7f, -0.45f, 2.1f, -0.8f, 0.5f);
         createKneeJoint(leftHip, leftShin, origin, scale, pixels(-2, 6, 0));
     }
 
@@ -119,7 +135,7 @@ public class DefaultPlayerBody implements PlayerBody {
                 BodyRegistry.DEFAULT_PLAYER_BODY,
                 Op.plus(origin, Op.star(scale, center)),
                 new Quat(),
-                rigidBody -> rigidBody.init(player, bodyPart, scaledSize, bodyPart.ordinal(), scaledTrackingOffset, scaledGrabPoint)
+                rigidBody -> rigidBody.init(player, bodyPart, scaledSize, collisionGroup, scaledTrackingOffset, scaledGrabPoint)
         );
 
         bodyParts.put(bodyPart, body);
@@ -128,7 +144,7 @@ public class DefaultPlayerBody implements PlayerBody {
 
     private void createSwingTwistJoint(
             Body parent, Body child, RVec3Arg origin, float scale,
-            Vec3Arg pivot, Vec3Arg twistAxis, Vec3Arg planeAxis,
+            Vec3Arg pivot, Vec3Arg parentTwistAxis, Vec3Arg childTwistAxis, Vec3Arg planeAxis,
             float normalHalfCone, float planeHalfCone, float maxTwist
     ) {
         RVec3 position = Op.plus(origin, Op.star(scale, pivot));
@@ -137,14 +153,51 @@ public class DefaultPlayerBody implements PlayerBody {
             settings.setSpace(EConstraintSpace.WorldSpace);
             settings.setPosition1(position);
             settings.setPosition2(position);
-            settings.setTwistAxis1(twistAxis);
-            settings.setTwistAxis2(twistAxis);
+            settings.setTwistAxis1(parentTwistAxis);
+            settings.setTwistAxis2(childTwistAxis);
             settings.setPlaneAxis1(planeAxis);
             settings.setPlaneAxis2(planeAxis);
             settings.setNormalHalfConeAngle(normalHalfCone);
             settings.setPlaneHalfConeAngle(planeHalfCone);
             settings.setTwistMinAngle(-maxTwist);
             settings.setTwistMaxAngle(maxTwist);
+        });
+    }
+
+    /**
+     * A real elbow only bends and lets the forearm roll, so a forearm going to the side turns the upper arm with it.
+     * The forearm points forward when this joint is created, which is the middle of the range.
+     */
+    private void createElbowJoint(Body shoulder, Body forearm, RVec3Arg origin, float scale, Vec3Arg pivot, Vec3Arg forearmAxis, Vec3Arg bendAxis) {
+        // From a straight arm (-90 degrees) to 55 degrees above the forearm pointing forward
+        createSixDofJoint(shoulder, forearm, origin, scale, pivot, forearmAxis, bendAxis, -1.4f, 1.4f, (float) (-Math.PI / 2), 0.96f, -0.09f, 0.09f);
+    }
+
+    /**
+     * A joint with asymmetric limits: the twist is around X and the swing around Y and Z, where Z is X cross Y.
+     */
+    private void createSixDofJoint(
+            Body parent, Body child, RVec3Arg origin, float scale,
+            Vec3Arg pivot, Vec3Arg axisX, Vec3Arg axisY,
+            float minTwist, float maxTwist, float minSwingY, float maxSwingY, float minSwingZ, float maxSwingZ
+    ) {
+        RVec3 position = Op.plus(origin, Op.star(scale, pivot));
+
+        world.getConstraintManager().createConstraint(parent, child, ConstraintType.SIX_DOF, settings -> {
+            settings.setSpace(EConstraintSpace.WorldSpace);
+            settings.setPosition1(position);
+            settings.setPosition2(position);
+            settings.setAxisX1(axisX);
+            settings.setAxisX2(axisX);
+            settings.setAxisY1(axisY);
+            settings.setAxisY2(axisY);
+            settings.setSwingType(ESwingType.Pyramid);
+            settings.makeFixedAxis(EAxis.TranslationX);
+            settings.makeFixedAxis(EAxis.TranslationY);
+            settings.makeFixedAxis(EAxis.TranslationZ);
+            settings.setLimitedAxis(EAxis.RotationX, minTwist, maxTwist);
+            settings.setLimitedAxis(EAxis.RotationY, minSwingY, maxSwingY);
+            settings.setLimitedAxis(EAxis.RotationZ, minSwingZ, maxSwingZ);
         });
     }
 
