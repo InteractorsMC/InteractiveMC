@@ -37,7 +37,6 @@ public class VisorDataProvider implements VRDataProvider {
         VisorPlayer visorPlayer = VisorAPI.getVisorPlayer(player);
 
         if (!(visorPlayer instanceof VRPlayer vrPlayer)) {
-            System.out.println("vr player is not present");
             return new VRPose() { // todo: make this solution actually work
                 @Override
                 public VRBodyPartData getBodyPartData(PlayerBodyPart bodyPart) {
@@ -70,7 +69,7 @@ public class VisorDataProvider implements VRDataProvider {
                 }
             };
         }
-        return VisorConversions.toInteractivemcType(vrPlayer.getPoseData(), vrPlayer.isLeftHanded());
+        return VisorConversions.toInteractivemcType(vrPlayer.getPoseData(), vrPlayer.isLeftHanded(), vrPlayer.getFullHeightScale());
     }
 
     @Override

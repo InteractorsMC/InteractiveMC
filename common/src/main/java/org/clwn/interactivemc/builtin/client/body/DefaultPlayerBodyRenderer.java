@@ -1,0 +1,173 @@
+/*
+ * Copyright (c) 2026 timtaran
+ *
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at http://mozilla.org.
+ */
+
+package org.clwn.interactivemc.builtin.client.body;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.resources.DefaultPlayerSkin;
+import net.minecraft.client.resources.PlayerSkin;
+import net.minecraft.resources.ResourceLocation;
+import org.clwn.interactivemc.api.body.PlayerBodyPart;
+import org.clwn.interactivemc.builtin.body.DefaultPlayerRigidBody;
+import org.clwn.interactivity.api.client.physics.render.BodyRenderer;
+import org.clwn.interactivity.api.client.render.ExtractionContext;
+import org.clwn.interactivity.api.client.render.RenderContext;
+import org.clwn.interactivity.api.physics.body.Body;
+import org.clwn.interactivity.api.util.math.Quat;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+
+// todo: I don't like this bullshit
+public class DefaultPlayerBodyRenderer implements BodyRenderer<DefaultPlayerBodyRenderer.State> {
+    /**
+     * Limits how far a joint corner may reach, as very sharp bends would make it go to infinity.
+     */
+    private static final float MAX_MITER = 4f;
+
+    private static final long FORGET_AFTER_NANOS = 1_000_000_000L;
+
+    /**
+     * Where the limb of every part points, per player. Parts write it in extract and their neighbours read it in submit.
+     */
+    private static final Map<UUID, PlayerBones> BONES = new HashMap<>();
+
+    private static final class PlayerBones {
+        final Map<PlayerBodyPart, Quaternionf> rotations = new EnumMap<>(PlayerBodyPart.class);
+        long lastUpdate;
+    }
+
+    @Override
+    public State createState() {
+        return new State();
+    }
+
+    @Override
+    public void extract(ExtractionContext context, Body body, State state) {
+        state.part = null;
+        if (!(body instanceof DefaultPlayerRigidBody rigidBody) || rigidBody.getBodyPart() == null) {
+            return;
+        }
+
+        UUID playerId = rigidBody.getAssociatedPlayerId();
+        PlayerSkin skin = getSkin(playerId);
+        PlayerBodyPart bodyPart = rigidBody.getBodyPart();
+
+        state.bodyPart = bodyPart;
+        state.part = PlayerMesh.get(bodyPart, skin.model() == PlayerSkin.Model.SLIM);
+        state.texture = skin.texture();
+        // todo
+        // state.scale = rigidBody.getScale();
+        state.scale = 1f;
+        state.packedLight = context.getPackedLight();
+
+        long now = System.nanoTime();
+        BONES.values().removeIf(bones -> now - bones.lastUpdate > FORGET_AFTER_NANOS);
+
+        state.bones = BONES.computeIfAbsent(playerId, id -> new PlayerBones());
+        state.bones.lastUpdate = now;
+
+        Quat rotation = context.getPose().getRotation();
+        state.bones.rotations.computeIfAbsent(bodyPart, part -> new Quaternionf())
+                .set(rotation.getX(), rotation.getY(), rotation.getZ(), rotation.getW())
+                .mul(state.part.rest());
+    }
+
+    @Override
+    public void submit(State state, RenderContext context) {
+        if (state.part == null || state.bodyPart == PlayerBodyPart.HEAD) {
+            return;
+        }
+
+        // The dispatcher left the pose stack at the center of the body. Move it to the joint and straighten the limb
+        float toBlocks = PlayerMesh.PIXEL * state.scale;
+        PoseStack poseStack = context.lowLevel().getPoseStack();
+        poseStack.translate(state.part.joint().x * toBlocks, state.part.joint().y * toBlocks, state.part.joint().z * toBlocks);
+        poseStack.mulPose(state.part.rest());
+
+        PoseStack.Pose pose = poseStack.last();
+        VertexConsumer buffer = context.lowLevel().getBufferSource().getBuffer(RenderType.entityTranslucent(state.texture));
+        Quaternionf toNeighbour = rotationToNeighbour(state);
+        Vector3f position = new Vector3f();
+
+        for (PlayerMesh.Vertex vertex : state.part.vertices()) {
+            position.set(vertex.x(), vertex.y(), vertex.z());
+            if (vertex.onJoint() && toNeighbour != null) {
+                moveToCorner(position, toNeighbour);
+            }
+
+            buffer.addVertex(pose, position.x * toBlocks, position.y * toBlocks, position.z * toBlocks)
+                    .setColor(255, 255, 255, 255)
+                    .setUv(vertex.u(), vertex.v())
+                    .setOverlay(OverlayTexture.NO_OVERLAY)
+                    .setLight(state.packedLight)
+                    .setNormal(pose, vertex.nx(), vertex.ny(), vertex.nz());
+        }
+    }
+
+    private static PlayerSkin getSkin(UUID playerId) {
+        ClientPacketListener connection = Minecraft.getInstance().getConnection();
+        PlayerInfo info = connection == null ? null : connection.getPlayerInfo(playerId);
+        return info != null ? info.getSkin() : DefaultPlayerSkin.get(playerId);
+    }
+
+    /**
+     * @return how the neighbour is turned relative to this part, {@code null} if the part does not bend or the neighbour was not seen yet
+     */
+    private static Quaternionf rotationToNeighbour(State state) {
+        if (state.part.neighbour() == null) {
+            return null;
+        }
+
+        Quaternionf neighbour = state.bones.rotations.get(state.part.neighbour());
+        return neighbour == null ? null : new Quaternionf(state.bones.rotations.get(state.bodyPart)).invert().mul(neighbour);
+    }
+
+    /**
+     * Moves a vertex on the cut of a joint to the corner where the surfaces of both parts meet.
+     * <p>
+     * The same vertex of the neighbour, seen from this part, is at {@code toNeighbour * position}. The point halfway
+     * between them is on the bisector of the bend, but too close to the joint by cos(angle / 2), while the corner is
+     * farther than the vertex by 1 / cos(angle / 2). So the distance from the bend axis is multiplied by 1 / cos(angle / 2)^2.
+     * The neighbour does the same with the inverse rotation and ends up at the same point, so no gap can open.
+     */
+    static void moveToCorner(Vector3f position, Quaternionf toNeighbour) {
+        // The same rotation with a non-negative w, so that it is the shorter way around. w is cos(angle / 2)
+        float sign = toNeighbour.w < 0f ? -1f : 1f;
+        float cos = sign * toNeighbour.w;
+        float sin = (float) Math.sqrt(Math.max(0f, 1f - cos * cos));
+        if (sin < 1e-3f) {
+            return;
+        }
+
+        Vector3f axis = new Vector3f(toNeighbour.x, toNeighbour.y, toNeighbour.z).mul(sign / sin);
+        Vector3f onAxis = axis.mul(axis.dot(position));
+        Vector3f halfway = toNeighbour.transform(position, new Vector3f()).add(position).mul(0.5f);
+
+        position.set(halfway).sub(onAxis).mul(Math.min(MAX_MITER, 1f / (cos * cos))).add(onAxis);
+    }
+
+    public static final class State {
+        private PlayerMesh.Part part;
+        private PlayerBodyPart bodyPart;
+        private ResourceLocation texture;
+        private PlayerBones bones;
+        private float scale;
+        private int packedLight;
+    }
+}

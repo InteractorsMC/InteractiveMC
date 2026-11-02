@@ -21,12 +21,10 @@ public interface PlayerBody {
     RVec3Arg getBodyPartGrabPoint(PlayerBodyPart bodyPart);
 
     /**
-     * Applies tracking data to player body
+     * Applies tracking data to player body (this includes resizing).
      * @param vrPose Player pose in relative to torso
      */
     void applyTrackingData(VRPose vrPose);
-
-    void resize(float newScale);
 
     /**
      * Removes all physical bodies from world.

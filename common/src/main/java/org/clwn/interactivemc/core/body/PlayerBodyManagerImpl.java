@@ -36,7 +36,6 @@ public final class PlayerBodyManagerImpl implements PlayerBodyManager {
 
     @Override
     public PlayerBody createBody(Player player, float playerScale) {
-        System.out.println(playerScale);
         PlayerBody playerBody = getAvailableBodyProviders(player).getFirst().createBody(player, playerScale);
         PlayerBody previousBody = associatedBodies.put(player.getUUID(), playerBody);
 

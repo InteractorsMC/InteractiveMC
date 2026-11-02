@@ -9,9 +9,15 @@
 package org.clwn.interactivemc.builtin;
 
 import org.clwn.interactivemc.builtin.registry.BodyRegistry;
+import org.clwn.interactivemc.builtin.registry.RendererRegistry;
+import org.clwn.interactivemc.core.util.platform.Services;
 
 public class InteractiveMCBuiltin {
     public static void init() {
         BodyRegistry.register();
+
+        if (Services.PLATFORM.isClientEnvironment()) {
+            RendererRegistry.register();
+        }
     }
 }

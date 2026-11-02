@@ -44,6 +44,8 @@ public class DefaultPlayerBody implements PlayerBody {
     private final Player player;
     private final ServerPhysicsWorld world;
 
+    private float playerScale;
+
     private final EnumMap<PlayerBodyPart, DefaultPlayerRigidBody> bodyParts = new EnumMap<>(PlayerBodyPart.class);
 
     public DefaultPlayerBody(Player player, float playerScale) {
@@ -53,11 +55,13 @@ public class DefaultPlayerBody implements PlayerBody {
 
         this.player = player;
         this.world = serverWorld;
+        this.playerScale = playerScale;
 
         spawnRagdoll(playerScale);
     }
 
     private void spawnRagdoll(float scale) {
+        // todo: slim arms
         RVec3 origin = Conversions.toJolt(player.position());
         Vec3 noOffset = new Vec3();
 
@@ -115,7 +119,7 @@ public class DefaultPlayerBody implements PlayerBody {
                 BodyRegistry.DEFAULT_PLAYER_BODY,
                 Op.plus(origin, Op.star(scale, center)),
                 new Quat(),
-                rigidBody -> rigidBody.init(scaledSize, bodyPart.ordinal(), scaledTrackingOffset, scaledGrabPoint)
+                rigidBody -> rigidBody.init(player, bodyPart, scaledSize, bodyPart.ordinal(), scaledTrackingOffset, scaledGrabPoint)
         );
 
         bodyParts.put(bodyPart, body);
@@ -178,15 +182,23 @@ public class DefaultPlayerBody implements PlayerBody {
 
     @Override
     public void applyTrackingData(VRPose vrPose) {
+        if (vrPose.getPlayerScale() != this.playerScale) {
+            resize(vrPose.getPlayerScale());
+            world.execute(() -> applyTrackingData(vrPose));
+            return;
+        }
+
         // todo: every missing body part tracker should have fallback value
         // Body parts without data have no target, so they just follow their joints
         bodyParts.forEach((bodyPart, body) -> body.setTrackingTarget(vrPose.getBodyPartData(bodyPart)));
     }
 
-    @Override
-    public void resize(float newScale) {
-        remove();
-        spawnRagdoll(newScale);
+    private void resize(float newScale) {
+        this.playerScale = newScale;
+        world.execute(() -> {
+            remove();
+            spawnRagdoll(newScale);
+        });
     }
 
     @Override

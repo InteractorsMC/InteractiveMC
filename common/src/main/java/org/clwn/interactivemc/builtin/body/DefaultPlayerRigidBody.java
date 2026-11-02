@@ -14,6 +14,8 @@ import com.github.stephengold.joltjni.operator.Op;
 import com.github.stephengold.joltjni.readonly.ConstCollisionGroup;
 import lombok.Getter;
 import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.entity.player.Player;
+import org.clwn.interactivemc.api.body.PlayerBodyPart;
 import org.clwn.interactivemc.api.vr.VRBodyPartData;
 import org.clwn.interactivity.api.event.SubscribeEvent;
 import org.clwn.interactivity.api.physics.ObjectLayer;
@@ -23,12 +25,19 @@ import org.clwn.interactivity.api.physics.body.RigidBodyFactory;
 import org.clwn.interactivity.api.physics.event.PhysicsTickEvent;
 import org.clwn.interactivity.api.physics.world.PhysicsWorld;
 import org.clwn.interactivity.api.physics.world.ServerPhysicsWorld;
+import org.clwn.interactivity.api.util.network.InteractivityCodecs;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
 
 public class DefaultPlayerRigidBody extends Body {
     private boolean modifyingAllowed = true;
+
+    @Getter
+    private volatile UUID associatedPlayerId;
+
+    @Getter
+    private volatile PlayerBodyPart bodyPart;
 
     @Getter
     private volatile Vec3 size;
@@ -68,11 +77,13 @@ public class DefaultPlayerRigidBody extends Body {
         }
     }
 
-    public void init(Vec3 size, int collisionSubGroup, Vec3 trackingOffset, Vec3 grabPoint) {
+    public void init(Player associatedPlayer, PlayerBodyPart bodyPart, Vec3 size, int collisionSubGroup, Vec3 trackingOffset, Vec3 grabPoint) {
         if (!modifyingAllowed) {
             return;
         }
 
+        this.associatedPlayerId = associatedPlayer.getUUID();
+        this.bodyPart = bodyPart;
         this.size = size;
         this.collisionSubGroup = collisionSubGroup;
         this.trackingOffset = trackingOffset;
@@ -108,9 +119,9 @@ public class DefaultPlayerRigidBody extends Body {
             return;
         }
 
-        buf.writeFloat(playerRigidBody.size.getX());
-        buf.writeFloat(playerRigidBody.size.getY());
-        buf.writeFloat(playerRigidBody.size.getZ());
+        buf.writeUUID(playerRigidBody.associatedPlayerId);
+        buf.writeEnum(playerRigidBody.bodyPart);
+        InteractivityCodecs.writeVec3(buf, playerRigidBody.trackingOffset);
     }
 
     public static void readData(Body body, FriendlyByteBuf buf) {
@@ -118,6 +129,8 @@ public class DefaultPlayerRigidBody extends Body {
             return;
         }
 
-        playerRigidBody.size = new Vec3(buf.readFloat(), buf.readFloat(), buf.readFloat());
+        playerRigidBody.associatedPlayerId = buf.readUUID();
+        playerRigidBody.bodyPart = buf.readEnum(PlayerBodyPart.class);
+        playerRigidBody.size = InteractivityCodecs.readVec3(buf);
     }
 }

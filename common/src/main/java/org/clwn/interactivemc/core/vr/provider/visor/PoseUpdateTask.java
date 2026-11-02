@@ -27,7 +27,7 @@ public class PoseUpdateTask extends VisorTask {
     @Override
     protected void onRun(@Nullable LocalPlayer player) {
         VRLocalPlayer localPlayer = VisorAPI.client().getVRLocalPlayer();
-        VRPose vrPose = VisorConversions.toInteractivemcType(localPlayer.getPoseData(PlayerPoseType.RENDER), localPlayer.isLeftHanded());
+        VRPose vrPose = VisorConversions.toInteractivemcType(localPlayer.getPoseData(PlayerPoseType.RENDER), localPlayer.isLeftHanded(), localPlayer.getFullHeightScale());
         VisorDataProvider.INSTANCE.vrPoseUpdateListener.accept(vrPose);
     }
 

@@ -16,7 +16,6 @@ import org.vmstudio.visor.api.server.events.VisorPlayerJoinedVREvent;
 public class VisorEventListener implements VREventListener {
     @VREventHandler
     public void onPlayerJoin(VisorPlayerJoinedVREvent event) {
-        System.out.println("player join");
         PlayerLifecycleEvents.spawnPlayer(event.getPlayer().getMcPlayer());
     }
 }

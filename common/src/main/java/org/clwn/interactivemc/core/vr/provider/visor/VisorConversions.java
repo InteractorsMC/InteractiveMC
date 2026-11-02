@@ -7,12 +7,6 @@
  */
 package org.clwn.interactivemc.core.vr.provider.visor;
 
-import com.github.stephengold.joltjni.Quat;
-import com.github.stephengold.joltjni.RVec3;
-import com.github.stephengold.joltjni.Vec3;
-import com.github.stephengold.joltjni.readonly.QuatArg;
-import com.github.stephengold.joltjni.readonly.RVec3Arg;
-import com.github.stephengold.joltjni.readonly.Vec3Arg;
 import org.clwn.interactivemc.api.body.PlayerBodyPart;
 import org.clwn.interactivemc.api.vr.VRBodyPartData;
 import org.clwn.interactivemc.api.vr.VRBodyPartDataImpl;
@@ -21,8 +15,6 @@ import org.clwn.interactivity.api.util.math.Conversions;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
-import org.joml.Vector3d;
-import org.joml.Vector3f;
 import org.vmstudio.visor.api.common.HandType;
 import org.vmstudio.visor.api.common.player.VRPlayerPose;
 import org.vmstudio.visor.api.common.player.VRPose;
@@ -37,10 +29,11 @@ public class VisorConversions {
 
     public static org.clwn.interactivemc.api.vr.VRPose toInteractivemcType(
             VRPlayerPose pose,
-            boolean isLeftHanded
+            boolean isLeftHanded,
+            float playerScale
             ) {
 
-        // todo
+        // todo: base pose (probably inside handler and not here actually)
         VRBodyPartData fallback = null;
 
         Map<PlayerBodyPart, VRBodyPartData> map = new EnumMap<>(PlayerBodyPart.class);
@@ -53,16 +46,16 @@ public class VisorConversions {
 
         map.put(PlayerBodyPart.RIGHT_SHOULDER, toInteractivemcType(pose.getTrackers().getRightElbow(), fallback));
         map.put(PlayerBodyPart.RIGHT_HIP, toInteractivemcType(pose.getTrackers().getRightKnee(), fallback));
-        map.put(PlayerBodyPart.RIGHT_SHIN, toInteractivemcType(pose.getTrackers().getWaist(), fallback));
+        map.put(PlayerBodyPart.RIGHT_SHIN, toInteractivemcType(pose.getTrackers().getRightFoot(), fallback));
 
-        map.put(PlayerBodyPart.LEFT_SHOULDER, toInteractivemcType(pose.getTrackers().getWaist(), fallback));
-        map.put(PlayerBodyPart.LEFT_HIP, toInteractivemcType(pose.getTrackers().getWaist(), fallback));
-        map.put(PlayerBodyPart.LEFT_SHIN, toInteractivemcType(pose.getTrackers().getWaist(), fallback));
+        map.put(PlayerBodyPart.LEFT_SHOULDER, toInteractivemcType(pose.getTrackers().getLeftElbow(), fallback));
+        map.put(PlayerBodyPart.LEFT_HIP, toInteractivemcType(pose.getTrackers().getLeftKnee(), fallback));
+        map.put(PlayerBodyPart.LEFT_SHIN, toInteractivemcType(pose.getTrackers().getLeftFoot(), fallback));
 
         return new VRPoseImpl(
                 map,
                 isLeftHanded,
-                pose.getWorldScale()
+                playerScale
         );
     }
 
