@@ -15,7 +15,6 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import org.clwn.interactivemc.api.body.PlayerBodyPart;
-import org.jetbrains.annotations.Nullable;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -38,9 +37,9 @@ final class PlayerMesh {
 
     private static final Quaternionf NO_ROTATION = new Quaternionf();
     /**
-     * The forearm collider points forward at rest, but its geometry is baked hanging down.
+     * The colliders of the forearm and the hand point forward at rest, but their geometry is baked hanging down.
      */
-    private static final Quaternionf FOREARM_REST = new Quaternionf().rotationX((float) (Math.PI / 2));
+    private static final Quaternionf FORWARD_REST = new Quaternionf().rotationX((float) (Math.PI / 2));
 
     /**
      * Rings per arm part, which keep the arm at its width when it twists. Legs only bend, so they don't need more than one.
@@ -51,17 +50,24 @@ final class PlayerMesh {
     private static final Map<PlayerBodyPart, Part> SLIM = build(true);
 
     /**
-     * @param jointWeight how much the vertex follows the joint: 1 on the cut between this part and its neighbour, 0 on the far end of the part
+     * @param jointWeights how much the vertex follows each joint of its part: 1 on the cut at the joint, 0 at the other end of the part
      */
-    record Vertex(float x, float y, float z, float u, float v, float nx, float ny, float nz, float jointWeight) {
+    record Vertex(float x, float y, float z, float u, float v, float nx, float ny, float nz, float[] jointWeights) {
     }
 
     /**
-     * @param joint     the joint relative to the center of the body, which is where the pose stack starts
-     * @param rest      the rotation of the geometry when the body has identity rotation
-     * @param neighbour the part on the other side of the joint, {@code null} if the part does not bend
+     * @param neighbour the part on the other side of the joint
+     * @param y         where the joint is on the limb, which runs along Y through the origin of the part
      */
-    record Part(List<Vertex> vertices, Vector3f joint, Quaternionf rest, @Nullable PlayerBodyPart neighbour) {
+    record Joint(PlayerBodyPart neighbour, float y) {
+    }
+
+    /**
+     * @param origin the origin of the vertices relative to the center of the body, which is where the pose stack starts
+     * @param rest   the rotation of the geometry when the body has identity rotation
+     * @param joints where the part bends together with its neighbours, empty if it does not bend
+     */
+    record Part(List<Vertex> vertices, Vector3f origin, Quaternionf rest, List<Joint> joints) {
     }
 
     private PlayerMesh() {
@@ -77,86 +83,104 @@ final class PlayerMesh {
         );
         Map<PlayerBodyPart, Part> parts = new EnumMap<>(PlayerBodyPart.class);
 
-        parts.put(PlayerBodyPart.HEAD, new Part(whole(new Vector3f(0, 28, 0), model.head, model.hat), new Vector3f(), NO_ROTATION, null));
-        parts.put(PlayerBodyPart.WAIST, new Part(whole(new Vector3f(0, 18, 0), model.body, model.jacket), new Vector3f(), NO_ROTATION, null));
+        parts.put(PlayerBodyPart.HEAD, new Part(whole(new Vector3f(0, 28, 0), model.head, model.hat), new Vector3f(), NO_ROTATION, List.of()));
+        parts.put(PlayerBodyPart.WAIST, new Part(whole(new Vector3f(0, 18, 0), model.body, model.jacket), new Vector3f(), NO_ROTATION, List.of()));
 
-        arm(parts, PlayerBodyPart.RIGHT_SHOULDER, PlayerBodyPart.RIGHT_FOREARM, 6, model.rightArm, model.rightSleeve);
-        arm(parts, PlayerBodyPart.LEFT_SHOULDER, PlayerBodyPart.LEFT_FOREARM, -6, model.leftArm, model.leftSleeve);
+        arm(parts, PlayerBodyPart.RIGHT_SHOULDER, PlayerBodyPart.RIGHT_FOREARM, PlayerBodyPart.RIGHT_WRIST, 6, model.rightArm, model.rightSleeve);
+        arm(parts, PlayerBodyPart.LEFT_SHOULDER, PlayerBodyPart.LEFT_FOREARM, PlayerBodyPart.LEFT_WRIST, -6, model.leftArm, model.leftSleeve);
         leg(parts, PlayerBodyPart.RIGHT_HIP, PlayerBodyPart.RIGHT_SHIN, 2, model.rightLeg, model.rightPants);
         leg(parts, PlayerBodyPart.LEFT_HIP, PlayerBodyPart.LEFT_SHIN, -2, model.leftLeg, model.leftPants);
 
         return parts;
     }
 
-    private static void arm(Map<PlayerBodyPart, Part> parts, PlayerBodyPart upper, PlayerBodyPart lower, float x, ModelPart... modelParts) {
-        Vector3f elbow = new Vector3f(x, 18, 0);
-        parts.put(upper, new Part(half(elbow, true, ARM_RINGS, modelParts), new Vector3f(0, -3, 0), NO_ROTATION, lower));
-        parts.put(lower, new Part(half(elbow, false, ARM_RINGS, modelParts), new Vector3f(0, 0, 3), FOREARM_REST, upper));
+    /**
+     * The arm goes down 12 pixels from the top of the shoulder: 4.5 for the upper arm, 4.5 for the forearm and 3 for the hand.
+     */
+    private static void arm(Map<PlayerBodyPart, Part> parts, PlayerBodyPart upper, PlayerBodyPart forearm, PlayerBodyPart hand, float x, ModelPart... modelParts) {
+        Vector3f elbow = new Vector3f(x, 19.5f, 0);
+        Vector3f wrist = new Vector3f(x, 15, 0);
+
+        List<Joint> upperJoints = List.of(new Joint(forearm, 0));
+        List<Joint> forearmJoints = List.of(new Joint(upper, 0), new Joint(hand, wrist.y - elbow.y));
+        List<Joint> handJoints = List.of(new Joint(forearm, 0));
+
+        parts.put(upper, new Part(slice(elbow, elbow.y, Float.POSITIVE_INFINITY, 4.5f, ARM_RINGS, upperJoints, modelParts), new Vector3f(0, -2.25f, 0), NO_ROTATION, upperJoints));
+        parts.put(forearm, new Part(slice(elbow, wrist.y, elbow.y, 4.5f, ARM_RINGS, forearmJoints, modelParts), new Vector3f(0, 0, 2.25f), FORWARD_REST, forearmJoints));
+        parts.put(hand, new Part(slice(wrist, Float.NEGATIVE_INFINITY, wrist.y, 3, ARM_RINGS, handJoints, modelParts), new Vector3f(0, 0, 1.5f), FORWARD_REST, handJoints));
     }
 
     private static void leg(Map<PlayerBodyPart, Part> parts, PlayerBodyPart upper, PlayerBodyPart lower, float x, ModelPart... modelParts) {
         Vector3f knee = new Vector3f(x, 6, 0);
-        parts.put(upper, new Part(half(knee, true, 1, modelParts), new Vector3f(0, -3, 0), NO_ROTATION, lower));
-        parts.put(lower, new Part(half(knee, false, 1, modelParts), new Vector3f(0, 3, 0), NO_ROTATION, upper));
+        List<Joint> upperJoints = List.of(new Joint(lower, 0));
+        List<Joint> lowerJoints = List.of(new Joint(upper, 0));
+
+        parts.put(upper, new Part(slice(knee, knee.y, Float.POSITIVE_INFINITY, 6, 1, upperJoints, modelParts), new Vector3f(0, -3, 0), NO_ROTATION, upperJoints));
+        parts.put(lower, new Part(slice(knee, Float.NEGATIVE_INFINITY, knee.y, 6, 1, lowerJoints, modelParts), new Vector3f(0, 3, 0), NO_ROTATION, lowerJoints));
     }
 
     private static List<Vertex> whole(Vector3f center, ModelPart... modelParts) {
         List<Vertex> vertices = new ArrayList<>();
         for (float[] vertex : capture(modelParts)) {
-            vertices.add(toVertex(vertex, center, 0f));
+            vertices.add(toVertex(vertex, center, 1, List.of()));
         }
         return vertices;
     }
 
     /**
-     * The part of the geometry above or below the joint. A face crossing the joint is cut by moving its vertices on the
-     * wrong side along their edge, with the texture coordinates following them. A cut face is then split into rings.
+     * The part of the geometry between two heights. A face crossing them is cut along its edges, with the texture
+     * coordinates following, and split into rings.
+     *
+     * @param origin the origin of the vertices
+     * @param length how far from a joint its weight goes down to 0
      */
-    private static List<Vertex> half(Vector3f joint, boolean above, int rings, ModelPart... modelParts) {
+    private static List<Vertex> slice(Vector3f origin, float bottom, float top, float length, int rings, List<Joint> joints, ModelPart... modelParts) {
         List<float[]> captured = capture(modelParts);
         List<Vertex> vertices = new ArrayList<>();
 
         for (int i = 0; i < captured.size(); i += 4) {
             List<float[]> quad = captured.subList(i, i + 4);
-            if (quad.stream().noneMatch(vertex -> isKept(vertex, joint.y, above))) {
-                continue;
+
+            // A box face is either flat at one height, or has two adjacent corners at its top and the other two at its bottom.
+            // Start at a pair at one height to keep the winding
+            int first = 0;
+            while (quad.get(first)[1] != quad.get((first + 1) % 4)[1]) {
+                first++;
             }
 
-            if (quad.stream().allMatch(vertex -> isKept(vertex, joint.y, above))) {
-                for (float[] vertex : quad) {
-                    vertices.add(toVertex(vertex, joint, 0f));
+            float[] a = quad.get(first);
+            float[] b = quad.get((first + 1) % 4);
+            float[] c = quad.get((first + 2) % 4);
+            float[] d = quad.get((first + 3) % 4);
+
+            if (a[1] == c[1]) {
+                if (a[1] >= bottom && a[1] <= top) {
+                    for (float[] vertex : quad) {
+                        vertices.add(toVertex(vertex, origin, length, joints));
+                    }
                 }
                 continue;
             }
 
-            // On a box face exactly two adjacent corners are on the kept side. Start at them to keep the winding
-            int first = 0;
-            while (!isKept(quad.get(first), joint.y, above) || !isKept(quad.get((first + 1) % 4), joint.y, above)) {
-                first++;
+            // Along the face, 0 is the edge a-b and 1 the edge d-c
+            float atBottom = (bottom - a[1]) / (d[1] - a[1]);
+            float atTop = (top - a[1]) / (d[1] - a[1]);
+            float from = Math.max(0f, Math.min(atBottom, atTop));
+            float to = Math.min(1f, Math.max(atBottom, atTop));
+            if (from >= to) {
+                continue;
             }
 
-            float[] keptA = quad.get(first);
-            float[] keptB = quad.get((first + 1) % 4);
-            float[] cutB = cut(quad.get((first + 2) % 4), keptB, joint.y);
-            float[] cutA = cut(quad.get((first + 3) % 4), keptA, joint.y);
-
             for (int ring = 0; ring < rings; ring++) {
-                float near = (float) ring / rings;
-                float far = (float) (ring + 1) / rings;
-                vertices.add(toVertex(lerp(keptA, cutA, near), joint, near));
-                vertices.add(toVertex(lerp(keptB, cutB, near), joint, near));
-                vertices.add(toVertex(lerp(keptB, cutB, far), joint, far));
-                vertices.add(toVertex(lerp(keptA, cutA, far), joint, far));
+                float near = from + (to - from) * ring / rings;
+                float far = from + (to - from) * (ring + 1) / rings;
+                vertices.add(toVertex(lerp(a, d, near), origin, length, joints));
+                vertices.add(toVertex(lerp(b, c, near), origin, length, joints));
+                vertices.add(toVertex(lerp(b, c, far), origin, length, joints));
+                vertices.add(toVertex(lerp(a, d, far), origin, length, joints));
             }
         }
         return vertices;
-    }
-
-    /**
-     * @return the point on the edge from {@code vertex} to {@code kept} which is at the height of the joint
-     */
-    private static float[] cut(float[] vertex, float[] kept, float jointY) {
-        return lerp(vertex, kept, (jointY - vertex[1]) / (kept[1] - vertex[1]));
     }
 
     /**
@@ -170,12 +194,13 @@ final class PlayerMesh {
         return result;
     }
 
-    private static boolean isKept(float[] vertex, float jointY, boolean above) {
-        return above ? vertex[1] >= jointY : vertex[1] <= jointY;
-    }
-
-    private static Vertex toVertex(float[] v, Vector3f origin, float jointWeight) {
-        return new Vertex(v[0] - origin.x, v[1] - origin.y, v[2] - origin.z, v[3], v[4], v[5], v[6], v[7], jointWeight);
+    private static Vertex toVertex(float[] v, Vector3f origin, float length, List<Joint> joints) {
+        float y = v[1] - origin.y;
+        float[] weights = new float[joints.size()];
+        for (int joint = 0; joint < weights.length; joint++) {
+            weights[joint] = Math.max(0f, 1f - Math.abs(y - joints.get(joint).y()) / length);
+        }
+        return new Vertex(v[0] - origin.x, y, v[2] - origin.z, v[3], v[4], v[5], v[6], v[7], weights);
     }
 
     /**

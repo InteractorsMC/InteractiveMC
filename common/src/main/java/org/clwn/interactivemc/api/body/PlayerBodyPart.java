@@ -13,11 +13,13 @@ public enum PlayerBodyPart {
 
     RIGHT_SHOULDER,
     RIGHT_FOREARM,
+    RIGHT_WRIST,
     RIGHT_HIP,
     RIGHT_SHIN,
 
     LEFT_SHOULDER,
     LEFT_FOREARM,
+    LEFT_WRIST,
     LEFT_HIP,
     LEFT_SHIN,
 }

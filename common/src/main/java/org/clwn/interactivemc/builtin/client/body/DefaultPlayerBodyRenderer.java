@@ -30,6 +30,7 @@ import org.joml.Vector3f;
 
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -94,32 +95,47 @@ public class DefaultPlayerBodyRenderer implements BodyRenderer<DefaultPlayerBody
             return;
         }
 
-        // The dispatcher left the pose stack at the center of the body. Move it to the joint and straighten the limb
+        // The dispatcher left the pose stack at the center of the body. Move it to the origin of the mesh and straighten the limb
         float toBlocks = PlayerMesh.PIXEL * state.scale;
         PoseStack poseStack = context.lowLevel().getPoseStack();
-        poseStack.translate(state.part.joint().x * toBlocks, state.part.joint().y * toBlocks, state.part.joint().z * toBlocks);
+        poseStack.translate(state.part.origin().x * toBlocks, state.part.origin().y * toBlocks, state.part.origin().z * toBlocks);
         poseStack.mulPose(state.part.rest());
 
         PoseStack.Pose pose = poseStack.last();
         VertexConsumer buffer = context.lowLevel().getBufferSource().getBuffer(RenderType.entityTranslucent(state.texture));
-        Quaternionf toNeighbour = rotationToNeighbour(state);
-        float halfTwist = toNeighbour == null ? 0f : halfTwist(toNeighbour);
-        Quaternionf swing = toNeighbour == null ? null : swingAtJoint(toNeighbour, halfTwist);
+        List<PlayerMesh.Joint> joints = state.part.joints();
+        float[] halfTwists = new float[joints.size()];
+        Quaternionf[] swings = new Quaternionf[joints.size()];
+        for (int joint = 0; joint < swings.length; joint++) {
+            Quaternionf toNeighbour = rotationToNeighbour(state, joints.get(joint).neighbour());
+            if (toNeighbour != null) {
+                halfTwists[joint] = halfTwist(toNeighbour);
+                swings[joint] = swingAtJoint(toNeighbour, halfTwists[joint]);
+            }
+        }
+
         Vector3f position = new Vector3f();
         Vector3f corner = new Vector3f();
         Vector3f normal = new Vector3f();
 
         for (PlayerMesh.Vertex vertex : state.part.vertices()) {
-            float weight = vertex.jointWeight();
             position.set(vertex.x(), vertex.y(), vertex.z());
             normal.set(vertex.nx(), vertex.ny(), vertex.nz());
-            if (weight > 0f && swing != null) {
+
+            float twist = 0f;
+            for (int joint = 0; joint < swings.length; joint++) {
+                float weight = vertex.jointWeights()[joint];
+                if (weight <= 0f || swings[joint] == null) {
+                    continue;
+                }
+
                 // The whole face leans to the corner, so that it stays flat
-                moveToCorner(corner.set(vertex.x(), 0f, vertex.z()), swing);
+                moveToCorner(corner.set(vertex.x(), 0f, vertex.z()), swings[joint]);
                 position.add((corner.x - vertex.x()) * weight, corner.y * weight, (corner.z - vertex.z()) * weight);
-                position.rotateY(halfTwist * weight);
-                normal.rotateY(halfTwist * weight);
+                twist += halfTwists[joint] * weight;
             }
+            position.rotateY(twist);
+            normal.rotateY(twist);
 
             buffer.addVertex(pose, position.x * toBlocks, position.y * toBlocks, position.z * toBlocks)
                     .setColor(255, 255, 255, 255)
@@ -137,14 +153,10 @@ public class DefaultPlayerBodyRenderer implements BodyRenderer<DefaultPlayerBody
     }
 
     /**
-     * @return how the neighbour is turned relative to this part, {@code null} if the part does not bend or the neighbour was not seen yet
+     * @return how the neighbour is turned relative to this part, {@code null} if the neighbour was not seen yet
      */
-    private static Quaternionf rotationToNeighbour(State state) {
-        if (state.part.neighbour() == null) {
-            return null;
-        }
-
-        Quaternionf neighbour = state.bones.rotations.get(state.part.neighbour());
+    private static Quaternionf rotationToNeighbour(State state, PlayerBodyPart neighbourPart) {
+        Quaternionf neighbour = state.bones.rotations.get(neighbourPart);
         return neighbour == null ? null : new Quaternionf(state.bones.rotations.get(state.bodyPart)).invert().mul(neighbour);
     }
 

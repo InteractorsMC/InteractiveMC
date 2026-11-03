@@ -45,10 +45,12 @@ public class DefaultPlayerRigidBody extends Body {
             disable(table, PlayerBodyPart.WAIST, PlayerBodyPart.HEAD);
             disable(table, PlayerBodyPart.WAIST, PlayerBodyPart.RIGHT_SHOULDER);
             disable(table, PlayerBodyPart.RIGHT_SHOULDER, PlayerBodyPart.RIGHT_FOREARM);
+            disable(table, PlayerBodyPart.RIGHT_FOREARM, PlayerBodyPart.RIGHT_WRIST);
             disable(table, PlayerBodyPart.WAIST, PlayerBodyPart.RIGHT_HIP);
             disable(table, PlayerBodyPart.RIGHT_HIP, PlayerBodyPart.RIGHT_SHIN);
             disable(table, PlayerBodyPart.WAIST, PlayerBodyPart.LEFT_SHOULDER);
             disable(table, PlayerBodyPart.LEFT_SHOULDER, PlayerBodyPart.LEFT_FOREARM);
+            disable(table, PlayerBodyPart.LEFT_FOREARM, PlayerBodyPart.LEFT_WRIST);
             disable(table, PlayerBodyPart.WAIST, PlayerBodyPart.LEFT_HIP);
             disable(table, PlayerBodyPart.LEFT_HIP, PlayerBodyPart.LEFT_SHIN);
             return table;
@@ -117,6 +119,8 @@ public class DefaultPlayerRigidBody extends Body {
             case WAIST -> 34f;
             case RIGHT_SHOULDER, LEFT_SHOULDER -> 2f;
             case RIGHT_FOREARM, LEFT_FOREARM -> 1.5f;
+            // The hands follow the controllers and pull the arm behind them, so they are not lighter than it
+            case RIGHT_WRIST, LEFT_WRIST -> 2f;
             case RIGHT_HIP, LEFT_HIP -> 7f;
             case RIGHT_SHIN, LEFT_SHIN -> 4f;
         };

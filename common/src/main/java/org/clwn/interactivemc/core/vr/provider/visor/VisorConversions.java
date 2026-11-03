@@ -24,7 +24,7 @@ import java.util.Map;
 
 public class VisorConversions {
     public static PlayerBodyPart handToBodyPart(HandType hand) {
-        return hand == HandType.MAIN ? PlayerBodyPart.RIGHT_FOREARM : PlayerBodyPart.LEFT_FOREARM;
+        return hand == HandType.MAIN ? PlayerBodyPart.RIGHT_WRIST : PlayerBodyPart.LEFT_WRIST;
     }
 
     public static org.clwn.interactivemc.api.vr.VRPose toInteractivemcType(
