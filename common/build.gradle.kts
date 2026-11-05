@@ -25,7 +25,7 @@ dependencies {
     annotationProcessor("io.github.llamalad7:mixinextras-common:${commonMod.dep("mixinextras")}")
 
     // Dependencies
-    compileOnly(files(rootProject.file("libs/interactivity-common-${commonMod.dep("minecraft")}-${commonMod.dep("interactivity")}.jar")))
+    compileOnly("org.clwn.interactivity:interactivity-${commonMod.dep("minecraft")}-common:${commonMod.dep("interactivity")}")
     compileOnly("interactorsmc:jolt-jni:${commonMod.dep("jolt_jni")}@jar")
 
     val midnightlib = "eu.midnightdust:midnightlib:${commonMod.dep("midnightlib")}-neoforge"

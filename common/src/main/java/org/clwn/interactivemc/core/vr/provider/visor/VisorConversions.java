@@ -7,6 +7,12 @@
  */
 package org.clwn.interactivemc.core.vr.provider.visor;
 
+import com.github.stephengold.joltjni.Quat;
+import com.github.stephengold.joltjni.RVec3;
+import com.github.stephengold.joltjni.Vec3;
+import com.github.stephengold.joltjni.operator.Op;
+import com.github.stephengold.joltjni.readonly.QuatArg;
+import com.github.stephengold.joltjni.readonly.RVec3Arg;
 import org.clwn.interactivemc.api.body.PlayerBodyPart;
 import org.clwn.interactivemc.api.vr.VRBodyPartData;
 import org.clwn.interactivemc.api.vr.VRBodyPartDataImpl;
@@ -31,7 +37,7 @@ public class VisorConversions {
             VRPlayerPose pose,
             boolean isLeftHanded,
             float playerScale
-            ) {
+    ) {
 
         // todo: base pose (probably inside handler and not here actually)
         VRBodyPartData fallback = null;
@@ -42,7 +48,8 @@ public class VisorConversions {
         map.put(handToBodyPart(HandType.OFFHAND), toInteractivemcType(pose.getHand(HandType.OFFHAND)));
 
         map.put(PlayerBodyPart.HEAD, toInteractivemcType(pose.getHmd()));
-        map.put(PlayerBodyPart.WAIST, toInteractivemcType(pose.getTrackers().getWaist(), fallback));
+        VRPose waistPose = pose.getTrackers().getWaist();
+        map.put(PlayerBodyPart.WAIST, toInteractivemcType(waistPose, fallback));
 
         map.put(PlayerBodyPart.RIGHT_SHOULDER, toInteractivemcType(pose.getTrackers().getRightElbow(), fallback));
         map.put(PlayerBodyPart.RIGHT_HIP, toInteractivemcType(pose.getTrackers().getRightKnee(), fallback));
@@ -52,10 +59,27 @@ public class VisorConversions {
         map.put(PlayerBodyPart.LEFT_HIP, toInteractivemcType(pose.getTrackers().getLeftKnee(), fallback));
         map.put(PlayerBodyPart.LEFT_SHIN, toInteractivemcType(pose.getTrackers().getLeftFoot(), fallback));
 
+        // pose origin is center point of tracking, so it's not applicable here
+        VRBodyPartData originPartData = map.get(waistPose != null ? PlayerBodyPart.WAIST : PlayerBodyPart.HEAD);
+        RVec3Arg originPosition = new RVec3(originPartData.getPosition()).setY(pose.getOrigin().y());
+
+        QuatArg rotation = originPartData.getRotation();
+        float yaw = 2f * (float) Math.atan2(rotation.getY(), rotation.getW());
+        Quat originRotation = new Quat(
+                0f,
+                (float) Math.sin(yaw / 2f),
+                0f,
+                (float) Math.cos(yaw / 2f)
+        );
+
         return new VRPoseImpl(
                 map,
                 isLeftHanded,
-                playerScale
+                playerScale,
+                Op.plus(
+                        originPosition,
+                        Op.star(originRotation, new Vec3(0f, 0f, 0.15f))
+                )
         );
     }
 
@@ -72,6 +96,6 @@ public class VisorConversions {
                 Conversions.toJolt(pose.getPositionVec3()),
                 Conversions.toJolt(pose.getRotation().getNormalizedRotation(new Quaternionf())),
                 Conversions.toJolt(pose.getDirectionVec3().toVector3f())
-                );
+        );
     }
 }

@@ -72,9 +72,7 @@ public class DefaultPlayerBodyRenderer implements BodyRenderer<DefaultPlayerBody
         state.bodyPart = bodyPart;
         state.part = PlayerMesh.get(bodyPart, skin.model() == PlayerSkin.Model.SLIM);
         state.texture = skin.texture();
-        // todo
-        // state.scale = rigidBody.getScale();
-        state.scale = 1f;
+        state.scale = rigidBody.getScale();
         state.packedLight = context.getPackedLight();
 
         long now = System.nanoTime();

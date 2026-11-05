@@ -34,6 +34,16 @@ repositories {
         name = "JitPack"
         url = uri("https://jitpack.io")
     }
+
+    maven {
+        name = "ClownsProd Snapshots"
+        url = uri("https://maven.clwn.org/snapshots")
+    }
+
+    maven {
+        name = "ClownsProd Releases"
+        url = uri("https://maven.clwn.org/releases")
+    }
 }
 
 dependencies {

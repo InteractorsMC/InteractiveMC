@@ -16,7 +16,6 @@ import org.clwn.interactivemc.api.vr.VRBodyPartDataImpl;
 import org.clwn.interactivemc.api.vr.VRPose;
 import org.clwn.interactivemc.api.vr.VRPoseImpl;
 import org.clwn.interactivemc.core.util.InteractiveMCIdentifier;
-import org.clwn.interactivity.api.InteractivityAPI;
 import org.clwn.interactivity.api.network.NetworkPacket;
 import org.clwn.interactivity.api.network.PacketContext;
 import org.clwn.interactivity.api.util.network.InteractivityCodecs;
@@ -70,7 +69,8 @@ public class FrameVRPosePacket implements NetworkPacket {
                 new VRPoseImpl(
                         map,
                         buf.readBoolean(),
-                        buf.readFloat()
+                        buf.readFloat(),
+                        InteractivityCodecs.readRVec3(buf)
                 )
         );
     }
@@ -92,6 +92,7 @@ public class FrameVRPosePacket implements NetworkPacket {
 
         buf.writeBoolean(pose.isLeftHanded());
         buf.writeFloat(pose.getPlayerScale());
+        InteractivityCodecs.writeRVec3(buf, pose.getOrigin());
     }
 
     @Override

@@ -13,6 +13,7 @@ import com.github.stephengold.joltjni.enumerate.EMotionType;
 import com.github.stephengold.joltjni.enumerate.EOverrideMassProperties;
 import com.github.stephengold.joltjni.operator.Op;
 import com.github.stephengold.joltjni.readonly.ConstCollisionGroup;
+import com.github.stephengold.joltjni.readonly.RVec3Arg;
 import lombok.Getter;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Player;
@@ -43,12 +44,20 @@ public class DefaultPlayerRigidBody extends Body {
             GroupFilterTable table = new GroupFilterTable(PlayerBodyPart.values().length);
             // Only the parts connected with a joint go through each other
             disable(table, PlayerBodyPart.WAIST, PlayerBodyPart.HEAD);
+            disable(table, PlayerBodyPart.RIGHT_SHOULDER, PlayerBodyPart.HEAD);
+            disable(table, PlayerBodyPart.LEFT_SHOULDER, PlayerBodyPart.HEAD);
+            disable(table, PlayerBodyPart.RIGHT_FOREARM, PlayerBodyPart.HEAD);
+            disable(table, PlayerBodyPart.LEFT_FOREARM, PlayerBodyPart.HEAD);
+            disable(table, PlayerBodyPart.RIGHT_WRIST, PlayerBodyPart.HEAD);
+            disable(table, PlayerBodyPart.LEFT_WRIST, PlayerBodyPart.HEAD);
             disable(table, PlayerBodyPart.WAIST, PlayerBodyPart.RIGHT_SHOULDER);
+            disable(table, PlayerBodyPart.WAIST, PlayerBodyPart.RIGHT_FOREARM);
             disable(table, PlayerBodyPart.RIGHT_SHOULDER, PlayerBodyPart.RIGHT_FOREARM);
             disable(table, PlayerBodyPart.RIGHT_FOREARM, PlayerBodyPart.RIGHT_WRIST);
             disable(table, PlayerBodyPart.WAIST, PlayerBodyPart.RIGHT_HIP);
             disable(table, PlayerBodyPart.RIGHT_HIP, PlayerBodyPart.RIGHT_SHIN);
             disable(table, PlayerBodyPart.WAIST, PlayerBodyPart.LEFT_SHOULDER);
+            disable(table, PlayerBodyPart.WAIST, PlayerBodyPart.LEFT_FOREARM);
             disable(table, PlayerBodyPart.LEFT_SHOULDER, PlayerBodyPart.LEFT_FOREARM);
             disable(table, PlayerBodyPart.LEFT_FOREARM, PlayerBodyPart.LEFT_WRIST);
             disable(table, PlayerBodyPart.WAIST, PlayerBodyPart.LEFT_HIP);
@@ -78,6 +87,9 @@ public class DefaultPlayerRigidBody extends Body {
 
     @Getter
     private volatile Vec3 grabPoint;
+
+    @Getter
+    private volatile float scale;
 
     private volatile VRBodyPartData trackingTarget;
 
@@ -126,7 +138,7 @@ public class DefaultPlayerRigidBody extends Body {
         };
     }
 
-    public void init(Player associatedPlayer, PlayerBodyPart bodyPart, Vec3 size, int collisionGroup, Vec3 trackingOffset, Vec3 grabPoint) {
+    public void init(Player associatedPlayer, PlayerBodyPart bodyPart, Vec3 size, int collisionGroup, Vec3 trackingOffset, Vec3 grabPoint, float scale) {
         if (!modifyingAllowed) {
             return;
         }
@@ -137,6 +149,7 @@ public class DefaultPlayerRigidBody extends Body {
         this.collisionGroup = collisionGroup;
         this.trackingOffset = trackingOffset;
         this.grabPoint = grabPoint;
+        this.scale = scale;
         // setSize will be called before body instantination and sync, so data sync is not needed here
     }
 
@@ -154,10 +167,17 @@ public class DefaultPlayerRigidBody extends Body {
             return;
         }
 
+        RVec3Arg targetBodyPosition = Op.plus(target.getPosition(), Op.star(target.getRotation(), trackingOffset));
+
+        // todo: this is some crazy bs that I will work on after testing
+        if (bodyPart == PlayerBodyPart.HEAD) {
+            targetBodyPosition = Op.plus(targetBodyPosition, new Vec3(0f, 0.15f, 0f));
+        }
+
         // Works on dynamic bodies too: sets velocities that reach the target in deltaTime
         world.getJoltBridge().getBodyInterface().moveKinematic(
                 world.getBodyManager().getJoltBodyId(this),
-                Op.plus(target.getPosition(), Op.star(target.getRotation(), trackingOffset)),
+                targetBodyPosition,
                 target.getRotation(),
                 event.getDeltaTime()
         );
@@ -171,6 +191,7 @@ public class DefaultPlayerRigidBody extends Body {
         buf.writeUUID(playerRigidBody.associatedPlayerId);
         buf.writeEnum(playerRigidBody.bodyPart);
         InteractivityCodecs.writeVec3(buf, playerRigidBody.trackingOffset);
+        buf.writeFloat(playerRigidBody.scale);
     }
 
     public static void readData(Body body, FriendlyByteBuf buf) {
@@ -181,5 +202,6 @@ public class DefaultPlayerRigidBody extends Body {
         playerRigidBody.associatedPlayerId = buf.readUUID();
         playerRigidBody.bodyPart = buf.readEnum(PlayerBodyPart.class);
         playerRigidBody.size = InteractivityCodecs.readVec3(buf);
+        playerRigidBody.scale = buf.readFloat();
     }
 }

@@ -8,6 +8,7 @@
 
 package org.clwn.interactivemc.api.vr;
 
+import com.github.stephengold.joltjni.readonly.RVec3Arg;
 import org.clwn.interactivemc.api.body.PlayerBodyPart;
 import org.jetbrains.annotations.Nullable;
 
@@ -15,4 +16,6 @@ public interface VRPose {
     @Nullable VRBodyPartData getBodyPartData(PlayerBodyPart bodyPart);
     boolean isLeftHanded();
     float getPlayerScale();
+
+    RVec3Arg getOrigin();
 }

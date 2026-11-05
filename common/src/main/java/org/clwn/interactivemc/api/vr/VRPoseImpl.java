@@ -8,6 +8,7 @@
 
 package org.clwn.interactivemc.api.vr;
 
+import com.github.stephengold.joltjni.readonly.RVec3Arg;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import org.clwn.interactivemc.api.body.PlayerBodyPart;
@@ -28,4 +29,7 @@ public class VRPoseImpl implements VRPose {
     public VRBodyPartData getBodyPartData(PlayerBodyPart bodyPart) {
         return parts.get(bodyPart);
     }
+
+    @Getter
+    private final RVec3Arg origin;
 }

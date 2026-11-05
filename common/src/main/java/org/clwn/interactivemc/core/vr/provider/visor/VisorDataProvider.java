@@ -67,6 +67,11 @@ public class VisorDataProvider implements VRDataProvider {
                 public float getPlayerScale() {
                     return 1.0f;
                 }
+
+                @Override
+                public RVec3Arg getOrigin() {
+                    return Conversions.toJolt(player.position());
+                }
             };
         }
         return VisorConversions.toInteractivemcType(vrPlayer.getPoseData(), vrPlayer.isLeftHanded(), vrPlayer.getFullHeightScale());

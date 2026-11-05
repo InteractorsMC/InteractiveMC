@@ -13,10 +13,8 @@ dependencies {
     "modImplementation"("net.fabricmc.fabric-api:fabric-api:${commonMod.dep("fabric_api")}")
 
     // Dependencies
-    "modImplementation"(files(rootProject.file("libs/interactivity-fabric-${commonMod.dep("minecraft")}-${commonMod.dep("interactivity")}.jar")))
-    localRuntime(files(rootProject.file("libs/interactivity-natives-${commonMod.dep("interactivity")}.jar")))
-    compileOnly("interactorsmc:jolt-jni:${commonMod.dep("jolt_jni")}@jar")
-    localRuntime("interactorsmc:jolt-jni:${commonMod.dep("jolt_jni")}@jar")
+    "modImplementation"("org.clwn.interactivity:interactivity-${commonMod.dep("minecraft")}-fabric:${commonMod.dep("interactivity")}")
+    localRuntime("org.clwn.interactivity:interactivity-natives:${commonMod.dep("interactivity")}")
 
     val midnightlib = "eu.midnightdust:midnightlib:${commonMod.dep("midnightlib")}-fabric"
     "modImplementation"(midnightlib)
