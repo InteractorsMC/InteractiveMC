@@ -11,13 +11,17 @@ package org.clwn.interactivemc.builtin;
 import org.clwn.interactivemc.builtin.registry.BodyRegistry;
 import org.clwn.interactivemc.builtin.registry.RendererRegistry;
 import org.clwn.interactivemc.core.util.platform.Services;
+import org.clwn.interactivity.api.InteractivityAPI;
+import org.clwn.interactivity.api.event.EventBus;
 
 public class InteractiveMCBuiltin {
     public static void init() {
-        BodyRegistry.register();
+        EventBus eventBus = InteractivityAPI.getInstance().getEventBus();
+
+        eventBus.registerListener(BodyRegistry.class, false);
 
         if (Services.PLATFORM.isClientEnvironment()) {
-            RendererRegistry.register();
+           eventBus.registerListener(RendererRegistry.class, false);
         }
     }
 }

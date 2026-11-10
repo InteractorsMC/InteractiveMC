@@ -44,6 +44,5 @@ dependencies {
     jarJar(midnightlib)
 
     // VR
-    implementation(commonMod.modrinth("vivecraft", "${commonMod.dep("vivecraft")}-neoforge"))
     runtimeOnly("com.illposed.osc:javaosc-core:0.9")
 }

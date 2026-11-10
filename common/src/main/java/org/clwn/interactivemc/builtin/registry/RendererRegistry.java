@@ -9,11 +9,13 @@
 package org.clwn.interactivemc.builtin.registry;
 
 import org.clwn.interactivemc.builtin.client.body.DefaultPlayerBodyRenderer;
-import org.clwn.interactivity.api.client.InteractivityClientAPI;
+import org.clwn.interactivity.api.client.physics.render.RegisterBodyRenderersEvent;
+import org.clwn.interactivity.api.event.SubscribeEvent;
 
 public class RendererRegistry {
-    public static void register() {
-        InteractivityClientAPI.getInstance().getBodyRendererRegistry().register(
+    @SubscribeEvent
+    public static void onRegisterRenderers(RegisterBodyRenderersEvent event) {
+        event.register(
                 BodyRegistry.DEFAULT_PLAYER_BODY,
                 new DefaultPlayerBodyRenderer()
         );

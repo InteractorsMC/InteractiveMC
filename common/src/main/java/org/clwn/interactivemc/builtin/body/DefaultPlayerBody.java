@@ -175,8 +175,8 @@ public class DefaultPlayerBody implements PlayerBody {
             settings.setAxisY1(planeAxis);
             settings.setAxisY2(planeAxis);
             settings.setSwingType(ESwingType.Cone);
-            settings.setLimitedAxis(EAxis.TranslationX, -0.5f * px, 0.5f * px);
-            settings.setLimitedAxis(EAxis.TranslationY, -1.5f * px, -1.5f * px);
+            settings.setLimitedAxis(EAxis.TranslationX, -0.2f * px, 0.2f * px);
+            settings.setLimitedAxis(EAxis.TranslationY, -0.5f * px, -0.5f * px);
             settings.setLimitedAxis(EAxis.TranslationZ, -3f * px, 0.5f * px);
             settings.setLimitedAxis(EAxis.RotationX, -(float) (Math.PI / 2), (float) (Math.PI / 2));
             settings.setLimitedAxis(EAxis.RotationY, -2f, 2f);
@@ -328,9 +328,9 @@ public class DefaultPlayerBody implements PlayerBody {
                         QuatArg headRotation = headData.getRotation();
                         float yaw = 2f * (float) Math.atan2(headRotation.getY(), headRotation.getW());
                         Quat targetRotation = new Quat(
-                                0f,
-                                0f,
                                 (float) Math.sin(yaw / 2f),
+                                0f,
+                                0f,
                                 (float) Math.cos(yaw / 2f)
                         );
 

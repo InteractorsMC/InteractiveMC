@@ -20,6 +20,7 @@ import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.resources.ResourceLocation;
 import org.clwn.interactivemc.api.body.PlayerBodyPart;
 import org.clwn.interactivemc.builtin.body.DefaultPlayerRigidBody;
+import org.clwn.interactivity.api.client.InteractivityClientAPI;
 import org.clwn.interactivity.api.client.physics.render.BodyRenderer;
 import org.clwn.interactivity.api.client.render.ExtractionContext;
 import org.clwn.interactivity.api.client.render.RenderContext;
@@ -28,11 +29,7 @@ import org.clwn.interactivity.api.util.math.Quat;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-import java.util.EnumMap;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
 
 // todo: I don't like this bullshit
 public class DefaultPlayerBodyRenderer implements BodyRenderer<DefaultPlayerBodyRenderer.State> {
@@ -69,6 +66,7 @@ public class DefaultPlayerBodyRenderer implements BodyRenderer<DefaultPlayerBody
         PlayerSkin skin = getSkin(playerId);
         PlayerBodyPart bodyPart = rigidBody.getBodyPart();
 
+        state.playerId = playerId;
         state.bodyPart = bodyPart;
         state.part = PlayerMesh.get(bodyPart, skin.model() == PlayerSkin.Model.SLIM);
         state.texture = skin.texture();
@@ -89,7 +87,11 @@ public class DefaultPlayerBodyRenderer implements BodyRenderer<DefaultPlayerBody
 
     @Override
     public void submit(State state, RenderContext context) {
-        if (state.part == null || state.bodyPart == PlayerBodyPart.HEAD) {
+        if (state.part == null || (
+                state.bodyPart == PlayerBodyPart.HEAD
+                        && state.playerId.equals(Minecraft.getInstance().player.getUUID())
+                        && InteractivityClientAPI.getInstance().getRenderPassChecker().isFirstPerson()
+        )) {
             return;
         }
 
@@ -209,6 +211,7 @@ public class DefaultPlayerBodyRenderer implements BodyRenderer<DefaultPlayerBody
     }
 
     public static final class State {
+        private UUID playerId;
         private PlayerMesh.Part part;
         private PlayerBodyPart bodyPart;
         private ResourceLocation texture;

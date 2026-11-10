@@ -115,7 +115,6 @@ tasks.named<ProcessResources>("processResources") {
         "credits" to commonMod.credits,
         "java_version" to javaVersion,
         "interactivity_version" to commonMod.dep("interactivity"),
-        "vivecraft_version" to commonMod.dep("vivecraft"),
         "visor_version" to commonMod.dep("visor")
     )
 

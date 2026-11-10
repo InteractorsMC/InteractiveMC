@@ -150,7 +150,7 @@ public class DefaultPlayerRigidBody extends Body {
         this.trackingOffset = trackingOffset;
         this.grabPoint = grabPoint;
         this.scale = scale;
-        // setSize will be called before body instantination and sync, so data sync is not needed here
+        // setSize will be called before body instantiation and sync, so data sync is not needed here
     }
 
     /**
@@ -161,7 +161,7 @@ public class DefaultPlayerRigidBody extends Body {
     }
 
     @SubscribeEvent
-    public void onPrePhysicsTick(PhysicsTickEvent.PrePhysicsTickEvent event) {
+    public void onPrePhysicsTick(PhysicsTickEvent.PreTick event) {
         VRBodyPartData target = this.trackingTarget;
         if (target == null || !(event.getPhysicsWorld() instanceof ServerPhysicsWorld world)) {
             return;
