@@ -21,12 +21,18 @@ import java.util.function.Consumer;
 public interface VRDataProvider {
     @FunctionalInterface
     interface TriggerStateUpdateListener {
-        void onTriggerStateUpdate(PlayerBodyPart playerBodyPart, TriggerState triggerState);
+        /**
+         * @return if consumed
+         */
+        boolean onTriggerStateUpdate(PlayerBodyPart playerBodyPart, TriggerState triggerState);
     }
 
     @FunctionalInterface
     interface GripStateUpdateListener {
-        void onGripStateUpdate(PlayerBodyPart playerBodyPart, GripState gripState);
+        /**
+         * @return if consumed
+         */
+        boolean onGripStateUpdate(PlayerBodyPart playerBodyPart, GripState gripState);
     }
 
     // shared
@@ -43,5 +49,6 @@ public interface VRDataProvider {
 
     // server-only
     // todo: might be replaced with history as it were done before (then could be also used as bridge between vr mods)
+    //  upd. actually we can simply check velocity of player body and don't do anything weird
     boolean shouldPullBeTriggered(Player player);
 }

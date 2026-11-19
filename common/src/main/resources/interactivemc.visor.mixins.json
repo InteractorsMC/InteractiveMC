@@ -1,0 +1,15 @@
+{
+  "required": true,
+  "package": "org.clwn.interactivemc.core.vr.provider.visor.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "plugin": "org.clwn.interactivemc.core.vr.provider.visor.MixinVisorPlugin",
+  "minVersion": "0.8",
+  "main": [
+  ],
+  "client": [
+    "GameActionSetMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

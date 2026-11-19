@@ -12,10 +12,14 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import org.clwn.interactivemc.api.body.PlayerBodyPart;
 import org.clwn.interactivemc.api.interaction.GripState;
+import org.clwn.interactivemc.core.InteractiveMC;
+import org.clwn.interactivemc.core.interaction.PlayerInteractionManager;
 import org.clwn.interactivemc.core.network.packet.BodyPartInteractionPacket;
 import org.clwn.interactivemc.core.network.packet.s2c.GrabResultPacket;
-import org.clwn.interactivemc.core.util.InteractiveMCIdentifier;
+import org.clwn.interactivity.api.InteractivityAPI;
 import org.clwn.interactivity.api.network.PacketContext;
+import org.clwn.interactivity.api.physics.world.PhysicsWorld;
+import org.clwn.interactivity.api.physics.world.ServerPhysicsWorld;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -28,7 +32,7 @@ import org.jetbrains.annotations.Nullable;
  * @author timtaran
  */
 public class GripStatePacket extends BodyPartInteractionPacket {
-    public static final ResourceLocation IDENTIFIER = InteractiveMCIdentifier.get("grab");
+    public static final ResourceLocation IDENTIFIER = InteractiveMC.id("grab");
 
     @Getter
     private final GripState gripState;
@@ -77,10 +81,17 @@ public class GripStatePacket extends BodyPartInteractionPacket {
     public void handle(@Nullable PacketContext context) {
         if (context == null) return;
 
-//        ServerPhysicsWorld physicsWorld = PlayerBodyManager.getPhysicsWorld(context.player().level());
-//        if (physicsWorld != null)
-//            physicsWorld.execute(() ->
-//                    PlayerBodyManager.get(physicsWorld).grab(context.player(), getPlayerBodyPart(), true)
-//            );
+        PhysicsWorld physicsWorld = InteractivityAPI.getInstance().getPhysicsPipeline().getPhysicsWorld(context.player().level());
+
+        if (physicsWorld instanceof ServerPhysicsWorld serverPhysicsWorld) {
+            serverPhysicsWorld.execute(() -> {
+                        if (gripState == GripState.PRESS) {
+                            PlayerInteractionManager.attemptGrab(serverPhysicsWorld, context.player(), getPlayerBodyPart());
+                        } else {
+                            PlayerInteractionManager.attemptRelease(serverPhysicsWorld, context.player(), getPlayerBodyPart());
+                        }
+                    }
+            );
+        }
     }
 }

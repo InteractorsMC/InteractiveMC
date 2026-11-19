@@ -15,7 +15,7 @@ import org.clwn.interactivemc.api.vr.VRBodyPartData;
 import org.clwn.interactivemc.api.vr.VRBodyPartDataImpl;
 import org.clwn.interactivemc.api.vr.VRPose;
 import org.clwn.interactivemc.api.vr.VRPoseImpl;
-import org.clwn.interactivemc.core.util.InteractiveMCIdentifier;
+import org.clwn.interactivemc.core.InteractiveMC;
 import org.clwn.interactivity.api.network.NetworkPacket;
 import org.clwn.interactivity.api.network.PacketContext;
 import org.clwn.interactivity.api.util.network.InteractivityCodecs;
@@ -34,7 +34,7 @@ import java.util.Map;
  * @author timtaran
  */
 public class FrameVRPosePacket implements NetworkPacket {
-    public static final ResourceLocation IDENTIFIER = InteractiveMCIdentifier.get("frame_vr_pose");
+    public static final ResourceLocation IDENTIFIER = InteractiveMC.id("frame_vr_pose");
 
     private final VRPose pose;
 

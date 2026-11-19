@@ -13,8 +13,8 @@ import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import org.clwn.interactivemc.api.body.PlayerBodyPart;
 import org.clwn.interactivemc.api.interaction.TriggerState;
+import org.clwn.interactivemc.core.InteractiveMC;
 import org.clwn.interactivemc.core.network.packet.BodyPartInteractionPacket;
-import org.clwn.interactivemc.core.util.InteractiveMCIdentifier;
 import org.clwn.interactivity.api.network.PacketContext;
 import org.jetbrains.annotations.Nullable;
 
@@ -24,7 +24,7 @@ import org.jetbrains.annotations.Nullable;
  * @author timtaran
  */
 public class TriggerStatePacket extends BodyPartInteractionPacket {
-    public static final ResourceLocation IDENTIFIER = InteractiveMCIdentifier.get("trigger_state");
+    public static final ResourceLocation IDENTIFIER = InteractiveMC.id("trigger_state");
 
     /**
      * The new trigger state to set.

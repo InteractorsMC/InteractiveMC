@@ -9,11 +9,14 @@
 package org.clwn.interactivemc.core;
 
 import com.mojang.logging.LogUtils;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import org.clwn.interactivemc.api.vr.VRProvider;
 import org.clwn.interactivemc.builtin.InteractiveMCBuiltin;
 import org.clwn.interactivemc.core.client.InteractiveMCClient;
 import org.clwn.interactivemc.core.network.PacketRegistry;
 import org.clwn.interactivemc.core.util.platform.Services;
+import org.clwn.interactivity.api.event.SubscribeEvent;
 import org.slf4j.Logger;
 
 public class InteractiveMC {
@@ -30,5 +33,30 @@ public class InteractiveMC {
         InteractiveMCBuiltin.init();
 
         VRProvider.CURRENT_VR_PROVIDER.getDataProvider().init();
+    }
+
+    /**
+     * Returns a {@link ResourceLocation} with the given path and mod_id namespace.
+     *
+     * @param path The path of the resource location.
+     * @return The generated resource location.
+     */
+    public static ResourceLocation id(String path) {
+        return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
+    }
+
+    /**
+     * Generates a translation key for the given category and path.
+     * The returned key is in the format "mod_id.path".
+     *
+     * @param path     The path of the translation key.
+     * @return The generated translation key.
+     */
+    public static String translationKey(String path) {
+        return "%s.%s".formatted(MOD_ID, path);
+    }
+
+    public static Component translation(String path) {
+        return Component.translatable(translationKey(path));
     }
 }

@@ -9,7 +9,7 @@
 package org.clwn.interactivemc.builtin.registry;
 
 import org.clwn.interactivemc.builtin.body.DefaultPlayerRigidBody;
-import org.clwn.interactivemc.core.util.InteractiveMCIdentifier;
+import org.clwn.interactivemc.core.InteractiveMC;
 import org.clwn.interactivity.api.event.SubscribeEvent;
 import org.clwn.interactivity.api.physics.behavior.DataSyncBehavior;
 import org.clwn.interactivity.api.physics.behavior.EventListenerBehavior;
@@ -23,7 +23,7 @@ public class BodyRegistry {
     @SubscribeEvent
     public static void onRegisterBodyTypes(RegisterBodyTypesEvent event) {
         DEFAULT_PLAYER_BODY = event.register(
-                InteractiveMCIdentifier.get("default_body"),
+                InteractiveMC.id("default_body"),
                 DefaultPlayerRigidBody.class,
                 DefaultPlayerRigidBody::new,
                 b -> b

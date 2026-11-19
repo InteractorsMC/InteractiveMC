@@ -11,13 +11,10 @@ import eu.midnightdust.lib.config.MidnightConfig;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import org.clwn.interactivemc.core.InteractiveMC;
-import org.clwn.interactivemc.core.util.InteractiveMCIdentifier;
 import org.clwn.interactivemc.core.util.platform.Services;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.vmstudio.visor.api.VisorAPI;
-import org.vmstudio.visor.api.client.input.action.VRActionSet;
-import org.vmstudio.visor.api.common.HandType;
 import org.vmstudio.visor.api.common.addon.ComponentRegistries;
 import org.vmstudio.visor.api.common.addon.VisorAddon;
 
@@ -33,24 +30,16 @@ public class InteractiveMCVisorAddon implements VisorAddon {
         VisorAPI.eventBus().registerListener(this, new VisorEventListener());
     }
 
+    /**
+     * @see org.clwn.interactivemc.core.vr.provider.visor.mixin.GameActionSetMixin
+     */
     private void clientInit() {
         ComponentRegistries registries = VisorAPI.addonManager().getRegistries();
-        VRActionSet gameActions = registries.actionSets().getComponent("game");
-        if (gameActions == null) {
-            InteractiveMC.LOGGER.error("Could not register grab controls: Visor game action set is missing");
-        } else {
-            for (HandType hand : HandType.values()) {
-                GrabAction grabAction = new GrabAction(gameActions, hand);
-                TriggerTouchAction triggerTouchAction = new TriggerTouchAction(gameActions, hand);
-                TriggerPressAction triggerPressAction = new TriggerPressAction(gameActions, hand, triggerTouchAction);
-                triggerTouchAction.setPressAction(triggerPressAction);
-                gameActions.addKeyAction(grabAction);
-                gameActions.addKeyAction(triggerTouchAction);
-                gameActions.addKeyAction(triggerPressAction);
-            }
-            PoseUpdateTask poseUpdateTask = new PoseUpdateTask(this);
-            registries.tasks().registerComponent(poseUpdateTask);
-        }
+
+        // action keys register happens in mixin
+
+        PoseUpdateTask poseUpdateTask = new PoseUpdateTask(this);
+        registries.tasks().registerComponent(poseUpdateTask);
     }
 
     @Override
@@ -60,7 +49,7 @@ public class InteractiveMCVisorAddon implements VisorAddon {
 
     @Override
     public @NotNull Component getAddonName() {
-        return InteractiveMCIdentifier.getTranslation("visor.addon.name");
+        return InteractiveMC.translation("name");
     }
 
     @Override

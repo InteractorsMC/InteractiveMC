@@ -13,6 +13,7 @@ import org.clwn.interactivemc.api.body.PlayerBodyPart;
 import org.jetbrains.annotations.Nullable;
 
 public interface VRPose {
+    // todo: body part could store float args relative to origin
     @Nullable VRBodyPartData getBodyPartData(PlayerBodyPart bodyPart);
     boolean isLeftHanded();
     float getPlayerScale();

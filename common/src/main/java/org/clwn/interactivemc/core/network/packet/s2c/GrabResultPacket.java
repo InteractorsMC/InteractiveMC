@@ -10,9 +10,9 @@ package org.clwn.interactivemc.core.network.packet.s2c;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import org.clwn.interactivemc.api.body.PlayerBodyPart;
+import org.clwn.interactivemc.core.InteractiveMC;
 import org.clwn.interactivemc.core.network.packet.BodyPartInteractionPacket;
 import org.clwn.interactivemc.core.network.packet.c2s.GripStatePacket;
-import org.clwn.interactivemc.core.util.InteractiveMCIdentifier;
 import org.clwn.interactivity.api.network.PacketContext;
 import org.jetbrains.annotations.Nullable;
 
@@ -27,7 +27,7 @@ import java.util.UUID;
  * @author timtaran
  */
 public class GrabResultPacket extends BodyPartInteractionPacket {
-    public static final ResourceLocation IDENTIFIER = InteractiveMCIdentifier.get("grab_result");
+    public static final ResourceLocation IDENTIFIER = InteractiveMC.id("grab_result");
 
     private static final UUID NULL_UUID = UUID.fromString("00000000-0000-0000-0000-000000000000");
 

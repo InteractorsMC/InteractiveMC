@@ -10,29 +10,33 @@ package org.clwn.interactivemc.core.vr.provider.visor;
 import me.phoenixra.atumvr.api.input.profile.VRInteractionProfileType;
 import me.phoenixra.atumvr.api.input.profile.types.OculusTouchProfile;
 import me.phoenixra.atumvr.api.input.profile.types.ValveIndexProfile;
+import net.minecraft.network.chat.Component;
 import org.clwn.interactivemc.api.interaction.GripState;
-import org.clwn.interactivemc.core.util.InteractiveMCIdentifier;
+import org.clwn.interactivemc.core.InteractiveMC;
+import org.clwn.interactivemc.core.vr.provider.visor.mixin.VRActionButtonAccessor;
 import org.jetbrains.annotations.NotNull;
 import org.vmstudio.visor.api.client.input.action.ActionBinding;
 import org.vmstudio.visor.api.client.input.action.VRActionSet;
-import org.vmstudio.visor.api.client.input.action.framework.VRActionKey;
+import org.vmstudio.visor.api.client.input.action.framework.VRActionButton;
 import org.vmstudio.visor.api.common.HandType;
+import org.vmstudio.visor.core.client.input.actions.game.GameActionHotBar;
 
 import java.util.Map;
 
-public class GrabAction extends VRActionKey {
+public class GripAction extends VRActionButton {
     public static final String MAIN_HAND_ID = "interactivemc_mgrab";
     public static final String OFF_HAND_ID = "interactivemc_ograb";
     private final HandType hand;
+    private final GameActionHotBar gameActionHotBar;
+    private boolean consumed;
 
-    public GrabAction(@NotNull VRActionSet actionSet, @NotNull HandType hand) {
+    public GripAction(@NotNull VRActionSet actionSet, @NotNull HandType hand, GameActionHotBar gameActionHotBar) {
         super(
-                hand == HandType.MAIN ? MAIN_HAND_ID : OFF_HAND_ID,
                 actionSet,
-                '\ue000',
-                hand == HandType.MAIN ? InteractiveMCIdentifier.getTranslationKey("key.mgrab") : InteractiveMCIdentifier.getTranslationKey("key.ograb")
+                hand == HandType.MAIN ? MAIN_HAND_ID : OFF_HAND_ID
         );
         this.hand = hand;
+        this.gameActionHotBar = gameActionHotBar;
     }
 
     public @NotNull HandType getHand() {
@@ -41,12 +45,28 @@ public class GrabAction extends VRActionKey {
 
     @Override
     protected void onPress() {
-        VisorDataProvider.INSTANCE.gripStateUpdateListener.onGripStateUpdate(VisorConversions.handToBodyPart(hand), GripState.PRESS);
+        if (VisorDataProvider.INSTANCE.gripStateUpdateListener.onGripStateUpdate(VisorConversions.handToBodyPart(hand), GripState.PRESS)) {
+            consumed = true;
+            return;
+        }
+
+        ((VRActionButtonAccessor) gameActionHotBar).invokeOnPress();
     }
 
     @Override
     protected void onRelease() {
         VisorDataProvider.INSTANCE.gripStateUpdateListener.onGripStateUpdate(VisorConversions.handToBodyPart(hand), GripState.RELEASE);
+
+        if (consumed) {
+            return;
+        }
+
+        ((VRActionButtonAccessor) gameActionHotBar).invokeOnRelease();
+    }
+
+    @Override
+    public @NotNull Component getName() {
+        return hand == HandType.MAIN ? InteractiveMC.translation("key.mgrab") : InteractiveMC.translation("key.ograb");
     }
 
     @Override

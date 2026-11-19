@@ -12,8 +12,10 @@ import com.github.stephengold.joltjni.readonly.RVec3Arg;
 
 /**
  * Grab point for grab interaction with body.
- * @param position position of grab point in body local space
- * @param rotation difference in rotation between grabber body and grab point after grab
+ *
+ * @param position     position of grab relative to target body center of mass
+ * @param rotation     difference in rotation between grabber body and grab point after grab
+ * @param lockRotation locks grabbed body rotation
  */
-public record GrabPoint(RVec3Arg position, QuatArg rotation) {
+public record GrabPoint(RVec3Arg position, QuatArg rotation, boolean lockRotation) {
 }

@@ -16,14 +16,18 @@ import org.clwn.interactivity.api.InteractivityAPI;
 public class InputManager {
     public static void init() {
         VRProvider.CURRENT_VR_PROVIDER.getDataProvider().initClient(
-                (playerBodyPart, triggerState) ->
+                (playerBodyPart, triggerState) -> {
                         InteractivityAPI.getInstance().getNetworkManager().sendPacketToServer(
                                 new TriggerStatePacket(playerBodyPart, triggerState)
-                        ),
-                (playerBodyPart, gripState) ->
-                        InteractivityAPI.getInstance().getNetworkManager().sendPacketToServer(
-                                new GripStatePacket(playerBodyPart, gripState)
-                        )
+                        );
+                        return false; // todo
+                        },
+                (playerBodyPart, gripState) -> {
+                    InteractivityAPI.getInstance().getNetworkManager().sendPacketToServer(
+                            new GripStatePacket(playerBodyPart, gripState)
+                    );
+                    return true; // todo
+                }
         );
     }
 }

@@ -18,6 +18,7 @@ import org.vmstudio.visor.api.client.render.decoration.VRDecorator;
 
 import java.util.*;
 
+// todo: handle items in hand
 public class InvisibleVisorPlayerBodyRenderer implements VRBodyRenderer {
     private final List<PlayerRenderer> renderers = new ArrayList<>();
 

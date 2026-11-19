@@ -29,6 +29,7 @@ import org.clwn.interactivemc.api.vr.VRPose;
 import org.clwn.interactivemc.builtin.registry.BodyRegistry;
 import org.clwn.interactivity.api.InteractivityAPI;
 import org.clwn.interactivity.api.physics.body.Body;
+import org.clwn.interactivity.api.physics.body.BodyType;
 import org.clwn.interactivity.api.physics.body.RemovalReason;
 import org.clwn.interactivity.api.physics.constraint.ConstraintType;
 import org.clwn.interactivity.api.physics.world.ServerPhysicsWorld;
@@ -299,6 +300,15 @@ public class DefaultPlayerBody implements PlayerBody {
     @Override
     public Body getBodyPart(PlayerBodyPart bodyPart) {
         return bodyParts.get(bodyPart);
+    }
+
+    @Override
+    public boolean isPlayerBody(Body body) {
+        if (body instanceof DefaultPlayerRigidBody playerRigidBody) {
+            return this.player.getUUID().equals(playerRigidBody.getAssociatedPlayerId());
+        }
+
+        return false;
     }
 
     @Override

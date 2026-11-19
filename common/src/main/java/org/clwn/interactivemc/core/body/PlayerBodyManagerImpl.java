@@ -14,6 +14,7 @@ import org.clwn.interactivemc.api.body.PlayerBody;
 import org.clwn.interactivemc.api.body.PlayerBodyManager;
 import org.clwn.interactivemc.api.body.PlayerBodyProvider;
 import org.clwn.interactivemc.core.InteractiveMC;
+import org.clwn.interactivemc.core.interaction.PlayerInteractionManager;
 
 import java.util.Comparator;
 import java.util.List;
@@ -41,8 +42,10 @@ public final class PlayerBodyManagerImpl implements PlayerBodyManager {
 
         if (previousBody != null) {
             InteractiveMC.LOGGER.warn("Create body called without removing previous body. Make sure that code calling this is properly cleaning up bodies. Removing previous body.");
-            previousBody.remove();
+            this.cleanupBody(player, playerBody);
         }
+
+        PlayerInteractionManager.onPlayerCreate(player, playerBody);
 
         return playerBody;
     }
@@ -55,6 +58,11 @@ public final class PlayerBodyManagerImpl implements PlayerBodyManager {
     @Override
     public void removeBody(Player player) {
         PlayerBody playerBody = associatedBodies.remove(player.getUUID());
+        this.cleanupBody(player, playerBody);
+    }
+
+    private void cleanupBody(Player player, PlayerBody playerBody) {
+        PlayerInteractionManager.onPlayerRemove(player);
         playerBody.remove();
     }
 

@@ -11,17 +11,18 @@ import lombok.Getter;
 import me.phoenixra.atumvr.api.input.profile.VRInteractionProfileType;
 import me.phoenixra.atumvr.api.input.profile.types.OculusTouchProfile;
 import me.phoenixra.atumvr.api.input.profile.types.ValveIndexProfile;
+import net.minecraft.network.chat.Component;
 import org.clwn.interactivemc.api.interaction.TriggerState;
-import org.clwn.interactivemc.core.util.InteractiveMCIdentifier;
+import org.clwn.interactivemc.core.InteractiveMC;
 import org.jetbrains.annotations.NotNull;
 import org.vmstudio.visor.api.client.input.action.ActionBinding;
 import org.vmstudio.visor.api.client.input.action.VRActionSet;
-import org.vmstudio.visor.api.client.input.action.framework.VRActionKey;
+import org.vmstudio.visor.api.client.input.action.framework.VRActionButton;
 import org.vmstudio.visor.api.common.HandType;
 
 import java.util.Map;
 
-public class TriggerTouchAction extends VRActionKey {
+public class TriggerTouchAction extends VRActionButton {
     public static final String MAINHAND_ID = "interactivemc_mtouch";
     public static final String OFFHAND_ID = "interactivemc_otouch";
 
@@ -32,10 +33,8 @@ public class TriggerTouchAction extends VRActionKey {
 
     public TriggerTouchAction(@NotNull VRActionSet actionSet, @NotNull HandType hand) {
         super(
-                hand == HandType.MAIN ? MAINHAND_ID : OFFHAND_ID,
                 actionSet,
-                '\ue000',
-                hand == HandType.MAIN ? InteractiveMCIdentifier.getTranslationKey("key.mtouch") : InteractiveMCIdentifier.getTranslationKey("key.otouch")
+                hand == HandType.MAIN ? MAINHAND_ID : OFFHAND_ID
         );
         this.hand = hand;
     }
@@ -67,5 +66,10 @@ public class TriggerTouchAction extends VRActionKey {
                 VRInteractionProfileType.OCULUS_TOUCH, hand == HandType.MAIN ? new ActionBinding(OculusTouchProfile.BUTTON_TRIGGER_TOUCH_RIGHT, OculusTouchProfile.BUTTON_TRIGGER_TOUCH_LEFT) : new ActionBinding(OculusTouchProfile.BUTTON_TRIGGER_TOUCH_LEFT, OculusTouchProfile.BUTTON_TRIGGER_TOUCH_RIGHT),
                 VRInteractionProfileType.VALVE_INDEX, hand == HandType.MAIN ? new ActionBinding(ValveIndexProfile.BUTTON_TRIGGER_TOUCH_RIGHT, ValveIndexProfile.BUTTON_TRIGGER_TOUCH_LEFT) : new ActionBinding(ValveIndexProfile.BUTTON_TRIGGER_TOUCH_LEFT, ValveIndexProfile.BUTTON_TRIGGER_TOUCH_RIGHT)
         );
+    }
+
+    @Override
+    public @NotNull Component getName() {
+        return hand == HandType.MAIN ? InteractiveMC.translation("key.mtouch") : InteractiveMC.translation("key.otouch");
     }
 }
