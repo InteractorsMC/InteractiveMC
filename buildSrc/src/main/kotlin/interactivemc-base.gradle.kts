@@ -44,6 +44,8 @@ repositories {
         name = "ClownsProd Releases"
         url = uri("https://maven.clwn.org/releases")
     }
+
+    mavenLocal()
 }
 
 dependencies {

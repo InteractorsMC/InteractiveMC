@@ -28,7 +28,6 @@ public class GripAction extends VRActionButton {
     public static final String OFF_HAND_ID = "interactivemc_ograb";
     private final HandType hand;
     private final GameActionHotBar gameActionHotBar;
-    private boolean consumed;
 
     public GripAction(@NotNull VRActionSet actionSet, @NotNull HandType hand, GameActionHotBar gameActionHotBar) {
         super(
@@ -46,7 +45,6 @@ public class GripAction extends VRActionButton {
     @Override
     protected void onPress() {
         if (VisorDataProvider.INSTANCE.gripStateUpdateListener.onGripStateUpdate(VisorConversions.handToBodyPart(hand), GripState.PRESS)) {
-            consumed = true;
             return;
         }
 
@@ -56,10 +54,6 @@ public class GripAction extends VRActionButton {
     @Override
     protected void onRelease() {
         VisorDataProvider.INSTANCE.gripStateUpdateListener.onGripStateUpdate(VisorConversions.handToBodyPart(hand), GripState.RELEASE);
-
-        if (consumed) {
-            return;
-        }
 
         ((VRActionButtonAccessor) gameActionHotBar).invokeOnRelease();
     }

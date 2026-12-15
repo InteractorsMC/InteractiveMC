@@ -11,8 +11,8 @@ package org.clwn.interactivemc.core.interaction;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.Setter;
-import org.clwn.interactivemc.api.body.PlayerBody;
-import org.clwn.interactivemc.api.body.PlayerBodyPart;
+import org.clwn.interactivemc.api.body.PlayerAvatar;
+import org.clwn.interactivemc.api.body.PlayerAvatarPart;
 import org.clwn.interactivemc.api.interaction.GrabPoint;
 import org.clwn.interactivemc.api.interaction.TriggerState;
 import org.clwn.interactivity.api.physics.body.Body;
@@ -24,14 +24,14 @@ import java.util.Map;
 
 @Getter
 public class PlayerInteractionState {
-    private final PlayerBody playerBody;
+    private final PlayerAvatar<?> playerAvatar;
 
-    private final Map<PlayerBodyPart, BodyPartData> bodyPartData = new EnumMap<>(PlayerBodyPart.class);
+    private final Map<PlayerAvatarPart, BodyPartData> bodyPartData = new EnumMap<>(PlayerAvatarPart.class);
 
-    public PlayerInteractionState(PlayerBody playerBody) {
-        this.playerBody = playerBody;
+    public PlayerInteractionState(PlayerAvatar<?> playerAvatar) {
+        this.playerAvatar = playerAvatar;
 
-        for (PlayerBodyPart bodyPart : PlayerBodyPart.values()) {
+        for (PlayerAvatarPart bodyPart : PlayerAvatarPart.values()) {
             bodyPartData.put(bodyPart, new BodyPartData(TriggerState.RELEASE, null, null, null, false));
         }
     }

@@ -14,7 +14,7 @@ import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.builders.CubeDeformation;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
-import org.clwn.interactivemc.api.body.PlayerBodyPart;
+import org.clwn.interactivemc.api.body.PlayerAvatarPart;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -24,7 +24,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The vanilla player model, split into one piece of geometry per {@link PlayerBodyPart}.
+ * The vanilla player model, split into one piece of geometry per {@link PlayerAvatarPart}.
  * <p>
  * Everything is in model pixels. Vertices are relative to the joint of their part, with the limb hanging straight down.
  */
@@ -46,8 +46,8 @@ final class PlayerMesh {
      */
     private static final int ARM_RINGS = 4;
 
-    private static final Map<PlayerBodyPart, Part> WIDE = build(false);
-    private static final Map<PlayerBodyPart, Part> SLIM = build(true);
+    private static final Map<PlayerAvatarPart, Part> WIDE = build(false);
+    private static final Map<PlayerAvatarPart, Part> SLIM = build(true);
 
     /**
      * @param jointWeights how much the vertex follows each joint of its part: 1 on the cut at the joint, 0 at the other end of the part
@@ -59,7 +59,7 @@ final class PlayerMesh {
      * @param neighbour the part on the other side of the joint
      * @param y         where the joint is on the limb, which runs along Y through the origin of the part
      */
-    record Joint(PlayerBodyPart neighbour, float y) {
+    record Joint(PlayerAvatarPart neighbour, float y) {
     }
 
     /**
@@ -73,23 +73,23 @@ final class PlayerMesh {
     private PlayerMesh() {
     }
 
-    static Part get(PlayerBodyPart bodyPart, boolean slim) {
+    static Part get(PlayerAvatarPart bodyPart, boolean slim) {
         return (slim ? SLIM : WIDE).get(bodyPart);
     }
 
-    private static Map<PlayerBodyPart, Part> build(boolean slim) {
+    private static Map<PlayerAvatarPart, Part> build(boolean slim) {
         PlayerModel<?> model = new PlayerModel<>(
                 LayerDefinition.create(PlayerModel.createMesh(CubeDeformation.NONE, slim), 64, 64).bakeRoot(), slim
         );
-        Map<PlayerBodyPart, Part> parts = new EnumMap<>(PlayerBodyPart.class);
+        Map<PlayerAvatarPart, Part> parts = new EnumMap<>(PlayerAvatarPart.class);
 
-        parts.put(PlayerBodyPart.HEAD, new Part(whole(new Vector3f(0, 28, 0), model.head, model.hat), new Vector3f(), NO_ROTATION, List.of()));
-        parts.put(PlayerBodyPart.WAIST, new Part(whole(new Vector3f(0, 18, 0), model.body, model.jacket), new Vector3f(), NO_ROTATION, List.of()));
+        parts.put(PlayerAvatarPart.HEAD, new Part(whole(new Vector3f(0, 28, 0), model.head, model.hat), new Vector3f(), NO_ROTATION, List.of()));
+        parts.put(PlayerAvatarPart.WAIST, new Part(whole(new Vector3f(0, 18, 0), model.body, model.jacket), new Vector3f(), NO_ROTATION, List.of()));
 
-        arm(parts, PlayerBodyPart.RIGHT_SHOULDER, PlayerBodyPart.RIGHT_FOREARM, PlayerBodyPart.RIGHT_WRIST, 6, model.rightArm, model.rightSleeve);
-        arm(parts, PlayerBodyPart.LEFT_SHOULDER, PlayerBodyPart.LEFT_FOREARM, PlayerBodyPart.LEFT_WRIST, -6, model.leftArm, model.leftSleeve);
-        leg(parts, PlayerBodyPart.RIGHT_HIP, PlayerBodyPart.RIGHT_SHIN, 2, model.rightLeg, model.rightPants);
-        leg(parts, PlayerBodyPart.LEFT_HIP, PlayerBodyPart.LEFT_SHIN, -2, model.leftLeg, model.leftPants);
+        arm(parts, PlayerAvatarPart.RIGHT_SHOULDER, PlayerAvatarPart.RIGHT_FOREARM, PlayerAvatarPart.RIGHT_WRIST, 6, model.rightArm, model.rightSleeve);
+        arm(parts, PlayerAvatarPart.LEFT_SHOULDER, PlayerAvatarPart.LEFT_FOREARM, PlayerAvatarPart.LEFT_WRIST, -6, model.leftArm, model.leftSleeve);
+        leg(parts, PlayerAvatarPart.RIGHT_HIP, PlayerAvatarPart.RIGHT_SHIN, 2, model.rightLeg, model.rightPants);
+        leg(parts, PlayerAvatarPart.LEFT_HIP, PlayerAvatarPart.LEFT_SHIN, -2, model.leftLeg, model.leftPants);
 
         return parts;
     }
@@ -97,7 +97,7 @@ final class PlayerMesh {
     /**
      * The arm goes down 12 pixels from the top of the shoulder: 4.5 for the upper arm, 4.5 for the forearm and 3 for the hand.
      */
-    private static void arm(Map<PlayerBodyPart, Part> parts, PlayerBodyPart upper, PlayerBodyPart forearm, PlayerBodyPart hand, float x, ModelPart... modelParts) {
+    private static void arm(Map<PlayerAvatarPart, Part> parts, PlayerAvatarPart upper, PlayerAvatarPart forearm, PlayerAvatarPart hand, float x, ModelPart... modelParts) {
         Vector3f elbow = new Vector3f(x, 19.5f, 0);
         Vector3f wrist = new Vector3f(x, 15, 0);
 
@@ -110,7 +110,7 @@ final class PlayerMesh {
         parts.put(hand, new Part(slice(wrist, Float.NEGATIVE_INFINITY, wrist.y, 3, ARM_RINGS, handJoints, modelParts), new Vector3f(0, 0, 1.5f), FORWARD_REST, handJoints));
     }
 
-    private static void leg(Map<PlayerBodyPart, Part> parts, PlayerBodyPart upper, PlayerBodyPart lower, float x, ModelPart... modelParts) {
+    private static void leg(Map<PlayerAvatarPart, Part> parts, PlayerAvatarPart upper, PlayerAvatarPart lower, float x, ModelPart... modelParts) {
         Vector3f knee = new Vector3f(x, 6, 0);
         List<Joint> upperJoints = List.of(new Joint(lower, 0));
         List<Joint> lowerJoints = List.of(new Joint(upper, 0));

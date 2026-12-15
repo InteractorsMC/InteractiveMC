@@ -13,7 +13,7 @@ import com.github.stephengold.joltjni.Vec3;
 import com.github.stephengold.joltjni.operator.Op;
 import com.github.stephengold.joltjni.readonly.QuatArg;
 import com.github.stephengold.joltjni.readonly.RVec3Arg;
-import org.clwn.interactivemc.api.body.PlayerBodyPart;
+import org.clwn.interactivemc.api.body.PlayerAvatarPart;
 import org.clwn.interactivemc.api.vr.VRBodyPartData;
 import org.clwn.interactivemc.api.vr.VRBodyPartDataImpl;
 import org.clwn.interactivemc.api.vr.VRPoseImpl;
@@ -29,8 +29,8 @@ import java.util.EnumMap;
 import java.util.Map;
 
 public class VisorConversions {
-    public static PlayerBodyPart handToBodyPart(HandType hand) {
-        return hand == HandType.MAIN ? PlayerBodyPart.RIGHT_WRIST : PlayerBodyPart.LEFT_WRIST;
+    public static PlayerAvatarPart handToBodyPart(HandType hand) {
+        return hand == HandType.MAIN ? PlayerAvatarPart.RIGHT_WRIST : PlayerAvatarPart.LEFT_WRIST;
     }
 
     public static org.clwn.interactivemc.api.vr.VRPose toInteractivemcType(
@@ -42,25 +42,25 @@ public class VisorConversions {
         // todo: base pose (probably inside handler and not here actually)
         VRBodyPartData fallback = null;
 
-        Map<PlayerBodyPart, VRBodyPartData> map = new EnumMap<>(PlayerBodyPart.class);
+        Map<PlayerAvatarPart, VRBodyPartData> map = new EnumMap<>(PlayerAvatarPart.class);
 
         map.put(handToBodyPart(HandType.MAIN), toInteractivemcType(pose.getHand(HandType.MAIN)));
         map.put(handToBodyPart(HandType.OFFHAND), toInteractivemcType(pose.getHand(HandType.OFFHAND)));
 
-        map.put(PlayerBodyPart.HEAD, toInteractivemcType(pose.getHmd()));
+        map.put(PlayerAvatarPart.HEAD, toInteractivemcType(pose.getHmd()));
         VRPose waistPose = pose.getTrackers().getWaist();
-        map.put(PlayerBodyPart.WAIST, toInteractivemcType(waistPose, fallback));
+        map.put(PlayerAvatarPart.WAIST, toInteractivemcType(waistPose, fallback));
 
-        map.put(PlayerBodyPart.RIGHT_SHOULDER, toInteractivemcType(pose.getTrackers().getRightElbow(), fallback));
-        map.put(PlayerBodyPart.RIGHT_HIP, toInteractivemcType(pose.getTrackers().getRightKnee(), fallback));
-        map.put(PlayerBodyPart.RIGHT_SHIN, toInteractivemcType(pose.getTrackers().getRightFoot(), fallback));
+        map.put(PlayerAvatarPart.RIGHT_SHOULDER, toInteractivemcType(pose.getTrackers().getRightElbow(), fallback));
+        map.put(PlayerAvatarPart.RIGHT_HIP, toInteractivemcType(pose.getTrackers().getRightKnee(), fallback));
+        map.put(PlayerAvatarPart.RIGHT_SHIN, toInteractivemcType(pose.getTrackers().getRightFoot(), fallback));
 
-        map.put(PlayerBodyPart.LEFT_SHOULDER, toInteractivemcType(pose.getTrackers().getLeftElbow(), fallback));
-        map.put(PlayerBodyPart.LEFT_HIP, toInteractivemcType(pose.getTrackers().getLeftKnee(), fallback));
-        map.put(PlayerBodyPart.LEFT_SHIN, toInteractivemcType(pose.getTrackers().getLeftFoot(), fallback));
+        map.put(PlayerAvatarPart.LEFT_SHOULDER, toInteractivemcType(pose.getTrackers().getLeftElbow(), fallback));
+        map.put(PlayerAvatarPart.LEFT_HIP, toInteractivemcType(pose.getTrackers().getLeftKnee(), fallback));
+        map.put(PlayerAvatarPart.LEFT_SHIN, toInteractivemcType(pose.getTrackers().getLeftFoot(), fallback));
 
         // pose origin is center point of tracking, so it's not applicable here
-        VRBodyPartData originPartData = map.get(waistPose != null ? PlayerBodyPart.WAIST : PlayerBodyPart.HEAD);
+        VRBodyPartData originPartData = map.get(waistPose != null ? PlayerAvatarPart.WAIST : PlayerAvatarPart.HEAD);
         RVec3Arg originPosition = new RVec3(originPartData.getPosition()).setY(pose.getOrigin().y());
 
         QuatArg rotation = originPartData.getRotation();

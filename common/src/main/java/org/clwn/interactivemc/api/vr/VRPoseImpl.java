@@ -11,13 +11,13 @@ package org.clwn.interactivemc.api.vr;
 import com.github.stephengold.joltjni.readonly.RVec3Arg;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
-import org.clwn.interactivemc.api.body.PlayerBodyPart;
+import org.clwn.interactivemc.api.body.PlayerAvatarPart;
 
 import java.util.Map;
 
 @AllArgsConstructor
 public class VRPoseImpl implements VRPose {
-    Map<PlayerBodyPart, VRBodyPartData> parts;
+    Map<PlayerAvatarPart, VRBodyPartData> parts;
 
     @Getter
     private final boolean leftHanded;
@@ -26,7 +26,7 @@ public class VRPoseImpl implements VRPose {
     private final float playerScale;
 
     @Override
-    public VRBodyPartData getBodyPartData(PlayerBodyPart bodyPart) {
+    public VRBodyPartData getBodyPartData(PlayerAvatarPart bodyPart) {
         return parts.get(bodyPart);
     }
 

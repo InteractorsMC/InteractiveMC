@@ -10,7 +10,7 @@ package org.clwn.interactivemc.core.network.packet.c2s;
 import lombok.Getter;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
-import org.clwn.interactivemc.api.body.PlayerBodyPart;
+import org.clwn.interactivemc.api.body.PlayerAvatarPart;
 import org.clwn.interactivemc.api.interaction.GripState;
 import org.clwn.interactivemc.core.InteractiveMC;
 import org.clwn.interactivemc.core.interaction.PlayerInteractionManager;
@@ -40,10 +40,10 @@ public class GripStatePacket extends BodyPartInteractionPacket {
     /**
      * Constructs a new grab request packet.
      *
-     * @param playerBodyPart the body part attempting to grab
+     * @param playerAvatarPart the body part attempting to grab
      */
-    public GripStatePacket(PlayerBodyPart playerBodyPart, GripState gripState) {
-        super(playerBodyPart);
+    public GripStatePacket(PlayerAvatarPart playerAvatarPart, GripState gripState) {
+        super(playerAvatarPart);
         this.gripState = gripState;
     }
 
@@ -54,7 +54,7 @@ public class GripStatePacket extends BodyPartInteractionPacket {
      * @return a new instance of the grab packet
      */
     public static GripStatePacket decode(FriendlyByteBuf buf) {
-        return new GripStatePacket(buf.readEnum(PlayerBodyPart.class), buf.readEnum(GripState.class));
+        return new GripStatePacket(buf.readEnum(PlayerAvatarPart.class), buf.readEnum(GripState.class));
     }
 
     @Override
@@ -86,9 +86,9 @@ public class GripStatePacket extends BodyPartInteractionPacket {
         if (physicsWorld instanceof ServerPhysicsWorld serverPhysicsWorld) {
             serverPhysicsWorld.execute(() -> {
                         if (gripState == GripState.PRESS) {
-                            PlayerInteractionManager.attemptGrab(serverPhysicsWorld, context.player(), getPlayerBodyPart());
+                            PlayerInteractionManager.attemptGrab(serverPhysicsWorld, context.player(), getPlayerAvatarPart());
                         } else {
-                            PlayerInteractionManager.attemptRelease(serverPhysicsWorld, context.player(), getPlayerBodyPart());
+                            PlayerInteractionManager.attemptRelease(serverPhysicsWorld, context.player(), getPlayerAvatarPart());
                         }
                     }
             );

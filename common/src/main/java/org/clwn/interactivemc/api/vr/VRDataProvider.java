@@ -9,13 +9,10 @@
 package org.clwn.interactivemc.api.vr;
 
 import net.minecraft.world.entity.player.Player;
-import org.clwn.interactivemc.api.body.PlayerBodyPart;
+import org.clwn.interactivemc.api.body.PlayerAvatarPart;
 import org.clwn.interactivemc.api.interaction.GripState;
 import org.clwn.interactivemc.api.interaction.TriggerState;
 
-/**
- * @see org.clwn.interactivemc.core.event.player.PlayerLifecycleEvents
- */
 import java.util.function.Consumer;
 
 public interface VRDataProvider {
@@ -24,7 +21,7 @@ public interface VRDataProvider {
         /**
          * @return if consumed
          */
-        boolean onTriggerStateUpdate(PlayerBodyPart playerBodyPart, TriggerState triggerState);
+        boolean onTriggerStateUpdate(PlayerAvatarPart playerAvatarPart, TriggerState triggerState);
     }
 
     @FunctionalInterface
@@ -32,7 +29,7 @@ public interface VRDataProvider {
         /**
          * @return if consumed
          */
-        boolean onGripStateUpdate(PlayerBodyPart playerBodyPart, GripState gripState);
+        boolean onGripStateUpdate(PlayerAvatarPart playerAvatarPart, GripState gripState);
     }
 
     // shared

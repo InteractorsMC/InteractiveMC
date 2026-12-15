@@ -14,7 +14,7 @@ import com.github.stephengold.joltjni.readonly.QuatArg;
 import com.github.stephengold.joltjni.readonly.RVec3Arg;
 import com.github.stephengold.joltjni.readonly.Vec3Arg;
 import net.minecraft.world.entity.player.Player;
-import org.clwn.interactivemc.api.body.PlayerBodyPart;
+import org.clwn.interactivemc.api.body.PlayerAvatarPart;
 import org.clwn.interactivemc.api.vr.VRBodyPartData;
 import org.clwn.interactivemc.api.vr.VRDataProvider;
 import org.clwn.interactivemc.api.vr.VRPose;
@@ -39,7 +39,7 @@ public class VisorDataProvider implements VRDataProvider {
         if (!(visorPlayer instanceof VRPlayer vrPlayer)) {
             return new VRPose() { // todo: make this solution actually work
                 @Override
-                public VRBodyPartData getBodyPartData(PlayerBodyPart bodyPart) {
+                public VRBodyPartData getBodyPartData(PlayerAvatarPart bodyPart) {
                     return new VRBodyPartData() {
                         @Override
                         public RVec3Arg getPosition() {

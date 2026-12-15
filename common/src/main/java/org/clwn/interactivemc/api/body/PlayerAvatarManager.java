@@ -10,13 +10,13 @@ package org.clwn.interactivemc.api.body;
 
 import net.minecraft.world.entity.player.Player;
 
-public interface PlayerBodyManager {
+public interface PlayerAvatarManager {
     /**
-     * @see PlayerBodyProvider
+     * @see PlayerAvatarProvider
      */
-    PlayerBody createBody(Player player, float playerScale);
+    PlayerAvatar<?> createBody(Player player, float playerScale);
 
-    PlayerBody getPlayerBody(Player player);
+    PlayerAvatar<?> getPlayerBody(Player player);
 
     void removeBody(Player player);
 

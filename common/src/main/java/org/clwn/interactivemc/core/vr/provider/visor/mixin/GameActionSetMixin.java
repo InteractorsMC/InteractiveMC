@@ -17,6 +17,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import org.vmstudio.visor.api.client.input.action.VRAction;
 import org.vmstudio.visor.api.common.HandType;
+import org.vmstudio.visor.core.client.input.actions.ActionLeftMouse;
 import org.vmstudio.visor.core.client.input.actions.game.GameActionHotBar;
 import org.vmstudio.visor.core.client.input.actionset.GameActionSet;
 
@@ -31,22 +32,23 @@ public class GameActionSetMixin {
         GameActionSet gameActionSet = (GameActionSet) (Object) this;
 
         for (VRAction action : cir.getReturnValue()) {
+            // todo: I'm waiting for you, Phoenix
             if (action instanceof GameActionHotBar gameActionHotBar) {
                 HandType handType = gameActionHotBar.getId().contains("main") ? HandType.MAIN : HandType.OFFHAND;
 
                 actions.add(new GripAction(gameActionSet, handType, gameActionHotBar));
-            } else {
+            } else if (action instanceof ActionLeftMouse leftMouse) {
+                HandType handType = leftMouse.getId().contains("main") ? HandType.MAIN : HandType.OFFHAND;
+
+                TriggerTouchAction triggerTouchAction = new TriggerTouchAction(gameActionSet, handType);
+                TriggerPressAction triggerPressAction = new TriggerPressAction(gameActionSet, handType, triggerTouchAction, leftMouse);
+                triggerTouchAction.setPressAction(triggerPressAction);
+
+                actions.add(triggerTouchAction);
+                actions.add(triggerPressAction);
+            }  else {
                 actions.add(action);
             }
-        }
-        for (HandType hand : HandType.values()) {
-
-            TriggerTouchAction triggerTouchAction = new TriggerTouchAction(gameActionSet, hand);
-            TriggerPressAction triggerPressAction = new TriggerPressAction(gameActionSet, hand, triggerTouchAction);
-            triggerTouchAction.setPressAction(triggerPressAction);
-
-            actions.add(triggerTouchAction);
-            actions.add(triggerPressAction);
         }
 
         cir.setReturnValue(actions);

@@ -8,21 +8,16 @@
 
 package org.clwn.interactivemc.api.body;
 
-import com.github.stephengold.joltjni.readonly.RVec3Arg;
 import org.clwn.interactivemc.api.vr.VRPose;
 import org.clwn.interactivity.api.physics.body.Body;
-import org.clwn.interactivity.api.physics.body.BodyType;
 
 // todo: rename to avatar
-public interface PlayerBody {
-    Body getBodyPart(PlayerBodyPart bodyPart);
+public interface PlayerAvatar<T extends Body & PlayerAvatarBody> {
+    T getBodyPart(PlayerAvatarPart bodyPart);
 
-    boolean isPlayerBody(Body body);
-
-    /**
-     * @return Body part's grab point in world space
-     */
-    RVec3Arg getBodyPartGrabPoint(PlayerBodyPart bodyPart);
+    default boolean isPlayerBody(Body body) {
+        return body instanceof PlayerAvatarBody part && getBodyPart(part.getAvatarPart()) == body;
+    }
 
     /**
      * Applies tracking data to player body (this includes resizing).

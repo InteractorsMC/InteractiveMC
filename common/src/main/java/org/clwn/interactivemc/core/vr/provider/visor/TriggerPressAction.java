@@ -13,11 +13,13 @@ import me.phoenixra.atumvr.api.input.profile.types.ValveIndexProfile;
 import net.minecraft.network.chat.Component;
 import org.clwn.interactivemc.api.interaction.TriggerState;
 import org.clwn.interactivemc.core.InteractiveMC;
+import org.clwn.interactivemc.core.vr.provider.visor.mixin.VRActionButtonAccessor;
 import org.jetbrains.annotations.NotNull;
 import org.vmstudio.visor.api.client.input.action.ActionBinding;
 import org.vmstudio.visor.api.client.input.action.VRActionSet;
 import org.vmstudio.visor.api.client.input.action.framework.VRActionButton;
 import org.vmstudio.visor.api.common.HandType;
+import org.vmstudio.visor.core.client.input.actions.ActionLeftMouse;
 
 import java.util.Map;
 
@@ -26,14 +28,16 @@ public class TriggerPressAction extends VRActionButton {
     public static final String OFFHAND_ID = "interactivemc_otrigger";
     private final HandType hand;
     private final TriggerTouchAction touchAction;
+    private final ActionLeftMouse leftMouse;
 
-    public TriggerPressAction(@NotNull VRActionSet actionSet, @NotNull HandType hand, TriggerTouchAction touchAction) {
+    public TriggerPressAction(@NotNull VRActionSet actionSet, @NotNull HandType hand, TriggerTouchAction touchAction, ActionLeftMouse leftMouse) {
         super(
                 actionSet,
                 hand == HandType.MAIN ? MAINHAND_ID : OFFHAND_ID
         );
         this.hand = hand;
         this.touchAction = touchAction;
+        this.leftMouse = leftMouse;
     }
 
     public @NotNull HandType getHand() {
@@ -42,7 +46,11 @@ public class TriggerPressAction extends VRActionButton {
 
     @Override
     protected void onPress() {
-        VisorDataProvider.INSTANCE.triggerStateUpdateListener.onTriggerStateUpdate(VisorConversions.handToBodyPart(hand), TriggerState.PRESS);
+        if (VisorDataProvider.INSTANCE.triggerStateUpdateListener.onTriggerStateUpdate(VisorConversions.handToBodyPart(hand), TriggerState.PRESS)) {
+            return;
+        }
+
+        ((VRActionButtonAccessor) leftMouse).invokeOnPress();
     }
 
     @Override
@@ -52,6 +60,8 @@ public class TriggerPressAction extends VRActionButton {
         } else {
             VisorDataProvider.INSTANCE.triggerStateUpdateListener.onTriggerStateUpdate(VisorConversions.handToBodyPart(hand), TriggerState.RELEASE);
         }
+
+        ((VRActionButtonAccessor) leftMouse).invokeOnRelease();
     }
 
     @Override

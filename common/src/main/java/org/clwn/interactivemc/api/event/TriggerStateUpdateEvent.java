@@ -9,7 +9,7 @@ package org.clwn.interactivemc.api.event;
 
 import lombok.Getter;
 import net.minecraft.world.entity.player.Player;
-import org.clwn.interactivemc.api.body.PlayerBodyPart;
+import org.clwn.interactivemc.api.body.PlayerAvatarPart;
 import org.clwn.interactivemc.api.interaction.TriggerState;
 import org.clwn.interactivity.api.event.CustomEvent;
 import org.clwn.interactivity.api.physics.body.Body;
@@ -19,7 +19,7 @@ public class TriggerStateUpdateEvent extends BodyPartEvent implements CustomEven
     @Getter
     private final TriggerState triggerState;
 
-    public TriggerStateUpdateEvent(PhysicsWorld physicsWorld, Body body, Player player, PlayerBodyPart bodyPart, TriggerState triggerState) {
+    public TriggerStateUpdateEvent(PhysicsWorld physicsWorld, Body body, Player player, PlayerAvatarPart bodyPart, TriggerState triggerState) {
         super(physicsWorld, body, player, bodyPart);
         this.triggerState = triggerState;
     }

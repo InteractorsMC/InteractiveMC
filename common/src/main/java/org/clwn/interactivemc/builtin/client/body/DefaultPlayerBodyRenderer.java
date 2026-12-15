@@ -18,8 +18,8 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.resources.ResourceLocation;
-import org.clwn.interactivemc.api.body.PlayerBodyPart;
-import org.clwn.interactivemc.builtin.body.DefaultPlayerRigidBody;
+import org.clwn.interactivemc.api.body.PlayerAvatarPart;
+import org.clwn.interactivemc.builtin.body.DefaultPlayerAvatarBody;
 import org.clwn.interactivity.api.client.InteractivityClientAPI;
 import org.clwn.interactivity.api.client.physics.render.BodyRenderer;
 import org.clwn.interactivity.api.client.render.ExtractionContext;
@@ -46,7 +46,7 @@ public class DefaultPlayerBodyRenderer implements BodyRenderer<DefaultPlayerBody
     private static final Map<UUID, PlayerBones> BONES = new HashMap<>();
 
     private static final class PlayerBones {
-        final Map<PlayerBodyPart, Quaternionf> rotations = new EnumMap<>(PlayerBodyPart.class);
+        final Map<PlayerAvatarPart, Quaternionf> rotations = new EnumMap<>(PlayerAvatarPart.class);
         long lastUpdate;
     }
 
@@ -58,13 +58,13 @@ public class DefaultPlayerBodyRenderer implements BodyRenderer<DefaultPlayerBody
     @Override
     public void extract(ExtractionContext context, Body body, State state) {
         state.part = null;
-        if (!(body instanceof DefaultPlayerRigidBody rigidBody) || rigidBody.getBodyPart() == null) {
+        if (!(body instanceof DefaultPlayerAvatarBody rigidBody) || rigidBody.getAvatarPart() == null) {
             return;
         }
 
-        UUID playerId = rigidBody.getAssociatedPlayerId();
+        UUID playerId = rigidBody.getPlayerId();
         PlayerSkin skin = getSkin(playerId);
-        PlayerBodyPart bodyPart = rigidBody.getBodyPart();
+        PlayerAvatarPart bodyPart = rigidBody.getAvatarPart();
 
         state.playerId = playerId;
         state.bodyPart = bodyPart;
@@ -88,7 +88,7 @@ public class DefaultPlayerBodyRenderer implements BodyRenderer<DefaultPlayerBody
     @Override
     public void submit(State state, RenderContext context) {
         if (state.part == null || (
-                state.bodyPart == PlayerBodyPart.HEAD
+                state.bodyPart == PlayerAvatarPart.HEAD
                         && state.playerId.equals(Minecraft.getInstance().player.getUUID())
                         && InteractivityClientAPI.getInstance().getRenderPassChecker().isFirstPerson()
         )) {
@@ -155,7 +155,7 @@ public class DefaultPlayerBodyRenderer implements BodyRenderer<DefaultPlayerBody
     /**
      * @return how the neighbour is turned relative to this part, {@code null} if the neighbour was not seen yet
      */
-    private static Quaternionf rotationToNeighbour(State state, PlayerBodyPart neighbourPart) {
+    private static Quaternionf rotationToNeighbour(State state, PlayerAvatarPart neighbourPart) {
         Quaternionf neighbour = state.bones.rotations.get(neighbourPart);
         return neighbour == null ? null : new Quaternionf(state.bones.rotations.get(state.bodyPart)).invert().mul(neighbour);
     }
@@ -213,7 +213,7 @@ public class DefaultPlayerBodyRenderer implements BodyRenderer<DefaultPlayerBody
     public static final class State {
         private UUID playerId;
         private PlayerMesh.Part part;
-        private PlayerBodyPart bodyPart;
+        private PlayerAvatarPart bodyPart;
         private ResourceLocation texture;
         private PlayerBones bones;
         private float scale;

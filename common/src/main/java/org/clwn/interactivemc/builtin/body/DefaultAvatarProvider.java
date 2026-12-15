@@ -9,14 +9,13 @@
 package org.clwn.interactivemc.builtin.body;
 
 import net.minecraft.world.entity.player.Player;
-import org.clwn.interactivemc.api.body.PlayerBody;
-import org.clwn.interactivemc.api.body.PlayerBodyProvider;
+import org.clwn.interactivemc.api.body.PlayerAvatarProvider;
 
 
-public class DefaultBodyProvider implements PlayerBodyProvider {
+public class DefaultAvatarProvider implements PlayerAvatarProvider {
     @Override
-    public PlayerBody createBody(Player player, float playerScale) {
-        return new DefaultPlayerBody(player, playerScale);
+    public DefaultPlayerAvatar createBody(Player player, float playerScale) {
+        return new DefaultPlayerAvatar(player, playerScale);
     }
 
     @Override

@@ -21,15 +21,14 @@ import com.github.stephengold.joltjni.readonly.QuatArg;
 import com.github.stephengold.joltjni.readonly.RVec3Arg;
 import com.github.stephengold.joltjni.readonly.Vec3Arg;
 import net.minecraft.world.entity.player.Player;
-import org.clwn.interactivemc.api.body.PlayerBody;
-import org.clwn.interactivemc.api.body.PlayerBodyPart;
+import org.clwn.interactivemc.api.body.PlayerAvatar;
+import org.clwn.interactivemc.api.body.PlayerAvatarPart;
 import org.clwn.interactivemc.api.vr.VRBodyPartData;
 import org.clwn.interactivemc.api.vr.VRBodyPartDataImpl;
 import org.clwn.interactivemc.api.vr.VRPose;
 import org.clwn.interactivemc.builtin.registry.BodyRegistry;
 import org.clwn.interactivity.api.InteractivityAPI;
 import org.clwn.interactivity.api.physics.body.Body;
-import org.clwn.interactivity.api.physics.body.BodyType;
 import org.clwn.interactivity.api.physics.body.RemovalReason;
 import org.clwn.interactivity.api.physics.constraint.ConstraintType;
 import org.clwn.interactivity.api.physics.world.ServerPhysicsWorld;
@@ -39,12 +38,12 @@ import java.util.EnumMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * Ragdoll of a player: every {@link PlayerBodyPart} is a body connected to its parent with a constraint.
+ * Ragdoll of a player: every {@link PlayerAvatarPart} is a body connected to its parent with a constraint.
  * <p>
  * The rest pose faces -Z with the arms hanging down and the forearms pointing forward, all bodies have identity rotation.
  */
 // todo: refactor; ai were involved into this class and made some mess imo
-public class DefaultPlayerBody implements PlayerBody {
+public class DefaultPlayerAvatar implements PlayerAvatar<DefaultPlayerAvatarBody> {
     /**
      * The vanilla player model is 32 pixels tall.
      */
@@ -63,7 +62,7 @@ public class DefaultPlayerBody implements PlayerBody {
     private static final AtomicInteger NEXT_COLLISION_GROUP = new AtomicInteger();
 
     /**
-     * Parts of one ragdoll are filtered against each other by {@link DefaultPlayerRigidBody}, parts of different ragdolls always collide.
+     * Parts of one ragdoll are filtered against each other by {@link DefaultPlayerAvatarBody}, parts of different ragdolls always collide.
      */
     private final int collisionGroup = NEXT_COLLISION_GROUP.getAndIncrement();
 
@@ -72,9 +71,9 @@ public class DefaultPlayerBody implements PlayerBody {
 
     private float playerScale;
 
-    private final EnumMap<PlayerBodyPart, DefaultPlayerRigidBody> bodyParts = new EnumMap<>(PlayerBodyPart.class);
+    private final EnumMap<PlayerAvatarPart, DefaultPlayerAvatarBody> bodyParts = new EnumMap<>(PlayerAvatarPart.class);
 
-    public DefaultPlayerBody(Player player, float playerScale) {
+    public DefaultPlayerAvatar(Player player, float playerScale) {
         if (!(InteractivityAPI.getInstance().getPhysicsPipeline().getPhysicsWorld(player.level()) instanceof ServerPhysicsWorld serverWorld)) {
             throw new IllegalArgumentException("Player body can be created only in a server physics world");
         }
@@ -95,21 +94,21 @@ public class DefaultPlayerBody implements PlayerBody {
         Vec3 wristTrackingOffset = pixels(0, 0, 1.5f);
         Vec3 wristGrabPoint = pixels(0, 0, -1.5f);
 
-        DefaultPlayerRigidBody waist = createBodyPart(PlayerBodyPart.WAIST, origin, scale, pixels(0, 18, 0), pixels(8, 12, 4), noOffset, noOffset);
-        DefaultPlayerRigidBody head = createBodyPart(PlayerBodyPart.HEAD, origin, scale, pixels(0, 28, 0), pixels(8, 8, 8), noOffset, noOffset);
+        DefaultPlayerAvatarBody waist = createBodyPart(PlayerAvatarPart.WAIST, origin, scale, pixels(0, 18, 0), pixels(8, 12, 4), noOffset, noOffset);
+        DefaultPlayerAvatarBody head = createBodyPart(PlayerAvatarPart.HEAD, origin, scale, pixels(0, 28, 0), pixels(8, 8, 8), noOffset, noOffset);
 
         // The arm is 4.5 pixels of upper arm, 4.5 of forearm and 3 of hand
-        DefaultPlayerRigidBody rightShoulder = createBodyPart(PlayerBodyPart.RIGHT_SHOULDER, origin, scale, pixels(6, 21.75f, 0), pixels(4, 4.5f, 4), noOffset, noOffset);
-        DefaultPlayerRigidBody rightForearm = createBodyPart(PlayerBodyPart.RIGHT_FOREARM, origin, scale, pixels(6, 19.5f, -2.25f), pixels(4, 4, 4.5f), noOffset, noOffset);
-        DefaultPlayerRigidBody rightWrist = createBodyPart(PlayerBodyPart.RIGHT_WRIST, origin, scale, pixels(6, 19.5f, -6), pixels(4, 4, 3), wristTrackingOffset, wristGrabPoint);
-        DefaultPlayerRigidBody rightHip = createBodyPart(PlayerBodyPart.RIGHT_HIP, origin, scale, pixels(2, 9, 0), pixels(4, 6, 4), noOffset, noOffset);
-        DefaultPlayerRigidBody rightShin = createBodyPart(PlayerBodyPart.RIGHT_SHIN, origin, scale, pixels(2, 3, 0), pixels(4, 6, 4), noOffset, noOffset);
+        DefaultPlayerAvatarBody rightShoulder = createBodyPart(PlayerAvatarPart.RIGHT_SHOULDER, origin, scale, pixels(6, 21.75f, 0), pixels(4, 4.5f, 4), noOffset, noOffset);
+        DefaultPlayerAvatarBody rightForearm = createBodyPart(PlayerAvatarPart.RIGHT_FOREARM, origin, scale, pixels(6, 19.5f, -2.25f), pixels(4, 4, 4.5f), noOffset, noOffset);
+        DefaultPlayerAvatarBody rightWrist = createBodyPart(PlayerAvatarPart.RIGHT_WRIST, origin, scale, pixels(6, 19.5f, -6), pixels(4, 4, 3), wristTrackingOffset, wristGrabPoint);
+        DefaultPlayerAvatarBody rightHip = createBodyPart(PlayerAvatarPart.RIGHT_HIP, origin, scale, pixels(2, 9, 0), pixels(4, 6, 4), noOffset, noOffset);
+        DefaultPlayerAvatarBody rightShin = createBodyPart(PlayerAvatarPart.RIGHT_SHIN, origin, scale, pixels(2, 3, 0), pixels(4, 6, 4), noOffset, noOffset);
 
-        DefaultPlayerRigidBody leftShoulder = createBodyPart(PlayerBodyPart.LEFT_SHOULDER, origin, scale, pixels(-6, 21.75f, 0), pixels(4, 4.5f, 4), noOffset, noOffset);
-        DefaultPlayerRigidBody leftForearm = createBodyPart(PlayerBodyPart.LEFT_FOREARM, origin, scale, pixels(-6, 19.5f, -2.25f), pixels(4, 4, 4.5f), noOffset, noOffset);
-        DefaultPlayerRigidBody leftWrist = createBodyPart(PlayerBodyPart.LEFT_WRIST, origin, scale, pixels(-6, 19.5f, -6), pixels(4, 4, 3), wristTrackingOffset, wristGrabPoint);
-        DefaultPlayerRigidBody leftHip = createBodyPart(PlayerBodyPart.LEFT_HIP, origin, scale, pixels(-2, 9, 0), pixels(4, 6, 4), noOffset, noOffset);
-        DefaultPlayerRigidBody leftShin = createBodyPart(PlayerBodyPart.LEFT_SHIN, origin, scale, pixels(-2, 3, 0), pixels(4, 6, 4), noOffset, noOffset);
+        DefaultPlayerAvatarBody leftShoulder = createBodyPart(PlayerAvatarPart.LEFT_SHOULDER, origin, scale, pixels(-6, 21.75f, 0), pixels(4, 4.5f, 4), noOffset, noOffset);
+        DefaultPlayerAvatarBody leftForearm = createBodyPart(PlayerAvatarPart.LEFT_FOREARM, origin, scale, pixels(-6, 19.5f, -2.25f), pixels(4, 4, 4.5f), noOffset, noOffset);
+        DefaultPlayerAvatarBody leftWrist = createBodyPart(PlayerAvatarPart.LEFT_WRIST, origin, scale, pixels(-6, 19.5f, -6), pixels(4, 4, 3), wristTrackingOffset, wristGrabPoint);
+        DefaultPlayerAvatarBody leftHip = createBodyPart(PlayerAvatarPart.LEFT_HIP, origin, scale, pixels(-2, 9, 0), pixels(4, 6, 4), noOffset, noOffset);
+        DefaultPlayerAvatarBody leftShin = createBodyPart(PlayerAvatarPart.LEFT_SHIN, origin, scale, pixels(-2, 3, 0), pixels(4, 6, 4), noOffset, noOffset);
 
         Vec3 up = new Vec3(0f, 1f, 0f);
         Vec3 down = new Vec3(0f, -1f, 0f);
@@ -144,15 +143,15 @@ public class DefaultPlayerBody implements PlayerBody {
         return new Vec3(x * PIXEL, y * PIXEL, z * PIXEL);
     }
 
-    private DefaultPlayerRigidBody createBodyPart(
-            PlayerBodyPart bodyPart, RVec3Arg origin, float scale,
+    private DefaultPlayerAvatarBody createBodyPart(
+            PlayerAvatarPart bodyPart, RVec3Arg origin, float scale,
             Vec3Arg center, Vec3Arg size, Vec3Arg trackingOffset, Vec3Arg grabPoint
     ) {
         Vec3 scaledSize = Op.star(scale, size);
         Vec3 scaledTrackingOffset = Op.star(scale, trackingOffset);
         Vec3 scaledGrabPoint = Op.star(scale, grabPoint);
 
-        DefaultPlayerRigidBody body = world.getBodyManager().spawnBody(
+        DefaultPlayerAvatarBody body = world.getBodyManager().spawnBody(
                 BodyRegistry.DEFAULT_PLAYER_BODY,
                 Op.plus(origin, Op.star(scale, center)),
                 new Quat(),
@@ -298,27 +297,8 @@ public class DefaultPlayerBody implements PlayerBody {
     }
 
     @Override
-    public Body getBodyPart(PlayerBodyPart bodyPart) {
+    public DefaultPlayerAvatarBody getBodyPart(PlayerAvatarPart bodyPart) {
         return bodyParts.get(bodyPart);
-    }
-
-    @Override
-    public boolean isPlayerBody(Body body) {
-        if (body instanceof DefaultPlayerRigidBody playerRigidBody) {
-            return this.player.getUUID().equals(playerRigidBody.getAssociatedPlayerId());
-        }
-
-        return false;
-    }
-
-    @Override
-    public RVec3Arg getBodyPartGrabPoint(PlayerBodyPart bodyPart) {
-        DefaultPlayerRigidBody body = bodyParts.get(bodyPart);
-
-        return Op.plus(
-                Conversions.toJolt(body.getPosition()),
-                Op.star(Conversions.toJolt(body.getRotation()), body.getGrabPoint())
-        );
     }
 
     @Override
@@ -333,8 +313,8 @@ public class DefaultPlayerBody implements PlayerBody {
         // Body parts without data have no target, so they just follow their joints
         bodyParts.forEach((bodyPart, body) -> {
                     VRBodyPartData bodyPartData = vrPose.getBodyPartData(bodyPart);
-                    if (bodyPartData == null && (bodyPart == PlayerBodyPart.LEFT_SHIN || bodyPart == PlayerBodyPart.RIGHT_SHIN)) {
-                        VRBodyPartData headData = vrPose.getBodyPartData(PlayerBodyPart.HEAD); // todo: should be waist if present
+                    if (bodyPartData == null && (bodyPart == PlayerAvatarPart.LEFT_SHIN || bodyPart == PlayerAvatarPart.RIGHT_SHIN)) {
+                        VRBodyPartData headData = vrPose.getBodyPartData(PlayerAvatarPart.HEAD); // todo: should be waist if present
                         QuatArg headRotation = headData.getRotation();
                         float yaw = 2f * (float) Math.atan2(headRotation.getY(), headRotation.getW());
                         Quat targetRotation = new Quat(
@@ -347,7 +327,7 @@ public class DefaultPlayerBody implements PlayerBody {
                         bodyPartData = new VRBodyPartDataImpl(
                                 Op.plus(
                                         vrPose.getOrigin(),
-                                        Op.star(targetRotation, new Vec3(bodyPart == PlayerBodyPart.RIGHT_SHIN ? 0.2f : -0.2f, 0f, 0f))
+                                        Op.star(targetRotation, new Vec3(bodyPart == PlayerAvatarPart.RIGHT_SHIN ? 0.2f : -0.2f, 0f, 0f))
                                 ),
                                 targetRotation,
                                 headData.getDirection()

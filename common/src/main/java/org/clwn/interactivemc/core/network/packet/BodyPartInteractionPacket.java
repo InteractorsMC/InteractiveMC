@@ -9,7 +9,7 @@ package org.clwn.interactivemc.core.network.packet;
 
 import lombok.Getter;
 import net.minecraft.network.FriendlyByteBuf;
-import org.clwn.interactivemc.api.body.PlayerBodyPart;
+import org.clwn.interactivemc.api.body.PlayerAvatarPart;
 import org.clwn.interactivity.api.network.NetworkPacket;
 
 /**
@@ -25,15 +25,15 @@ public abstract class BodyPartInteractionPacket implements NetworkPacket {
      * The body part that is performing this interaction.
      */
     @Getter
-    private final PlayerBodyPart playerBodyPart;
+    private final PlayerAvatarPart playerAvatarPart;
 
     /**
      * Constructs a new hand interaction packet.
      *
-     * @param playerBodyPart the body part performing the interaction
+     * @param playerAvatarPart the body part performing the interaction
      */
-    protected BodyPartInteractionPacket(PlayerBodyPart playerBodyPart) {
-        this.playerBodyPart = playerBodyPart;
+    protected BodyPartInteractionPacket(PlayerAvatarPart playerAvatarPart) {
+        this.playerAvatarPart = playerAvatarPart;
     }
 
     /**
@@ -43,6 +43,6 @@ public abstract class BodyPartInteractionPacket implements NetworkPacket {
      */
     @Override
     public void encode(FriendlyByteBuf buf) {
-        buf.writeEnum(playerBodyPart);
+        buf.writeEnum(playerAvatarPart);
     }
 }

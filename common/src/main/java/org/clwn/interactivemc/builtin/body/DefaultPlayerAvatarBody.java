@@ -17,7 +17,8 @@ import com.github.stephengold.joltjni.readonly.RVec3Arg;
 import lombok.Getter;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Player;
-import org.clwn.interactivemc.api.body.PlayerBodyPart;
+import org.clwn.interactivemc.api.body.PlayerAvatarBody;
+import org.clwn.interactivemc.api.body.PlayerAvatarPart;
 import org.clwn.interactivemc.api.vr.VRBodyPartData;
 import org.clwn.interactivity.api.event.SubscribeEvent;
 import org.clwn.interactivity.api.physics.ObjectLayer;
@@ -32,7 +33,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.UUID;
 
-public class DefaultPlayerRigidBody extends Body {
+public class DefaultPlayerAvatarBody extends Body implements PlayerAvatarBody {
     /**
      * Jolt ignores collisions inside a group when the filters differ, so every body has to use this same instance.
      * It is in a holder because the natives are not loaded yet when this class is.
@@ -41,31 +42,31 @@ public class DefaultPlayerRigidBody extends Body {
         static final GroupFilterTable TABLE = createTable();
 
         private static GroupFilterTable createTable() {
-            GroupFilterTable table = new GroupFilterTable(PlayerBodyPart.values().length);
+            GroupFilterTable table = new GroupFilterTable(PlayerAvatarPart.values().length);
             // Only the parts connected with a joint go through each other
-            disable(table, PlayerBodyPart.WAIST, PlayerBodyPart.HEAD);
-            disable(table, PlayerBodyPart.RIGHT_SHOULDER, PlayerBodyPart.HEAD);
-            disable(table, PlayerBodyPart.LEFT_SHOULDER, PlayerBodyPart.HEAD);
-            disable(table, PlayerBodyPart.RIGHT_FOREARM, PlayerBodyPart.HEAD);
-            disable(table, PlayerBodyPart.LEFT_FOREARM, PlayerBodyPart.HEAD);
-            disable(table, PlayerBodyPart.RIGHT_WRIST, PlayerBodyPart.HEAD);
-            disable(table, PlayerBodyPart.LEFT_WRIST, PlayerBodyPart.HEAD);
-            disable(table, PlayerBodyPart.WAIST, PlayerBodyPart.RIGHT_SHOULDER);
-            disable(table, PlayerBodyPart.WAIST, PlayerBodyPart.RIGHT_FOREARM);
-            disable(table, PlayerBodyPart.RIGHT_SHOULDER, PlayerBodyPart.RIGHT_FOREARM);
-            disable(table, PlayerBodyPart.RIGHT_FOREARM, PlayerBodyPart.RIGHT_WRIST);
-            disable(table, PlayerBodyPart.WAIST, PlayerBodyPart.RIGHT_HIP);
-            disable(table, PlayerBodyPart.RIGHT_HIP, PlayerBodyPart.RIGHT_SHIN);
-            disable(table, PlayerBodyPart.WAIST, PlayerBodyPart.LEFT_SHOULDER);
-            disable(table, PlayerBodyPart.WAIST, PlayerBodyPart.LEFT_FOREARM);
-            disable(table, PlayerBodyPart.LEFT_SHOULDER, PlayerBodyPart.LEFT_FOREARM);
-            disable(table, PlayerBodyPart.LEFT_FOREARM, PlayerBodyPart.LEFT_WRIST);
-            disable(table, PlayerBodyPart.WAIST, PlayerBodyPart.LEFT_HIP);
-            disable(table, PlayerBodyPart.LEFT_HIP, PlayerBodyPart.LEFT_SHIN);
+            disable(table, PlayerAvatarPart.WAIST, PlayerAvatarPart.HEAD);
+            disable(table, PlayerAvatarPart.RIGHT_SHOULDER, PlayerAvatarPart.HEAD);
+            disable(table, PlayerAvatarPart.LEFT_SHOULDER, PlayerAvatarPart.HEAD);
+            disable(table, PlayerAvatarPart.RIGHT_FOREARM, PlayerAvatarPart.HEAD);
+            disable(table, PlayerAvatarPart.LEFT_FOREARM, PlayerAvatarPart.HEAD);
+            disable(table, PlayerAvatarPart.RIGHT_WRIST, PlayerAvatarPart.HEAD);
+            disable(table, PlayerAvatarPart.LEFT_WRIST, PlayerAvatarPart.HEAD);
+            disable(table, PlayerAvatarPart.WAIST, PlayerAvatarPart.RIGHT_SHOULDER);
+            disable(table, PlayerAvatarPart.WAIST, PlayerAvatarPart.RIGHT_FOREARM);
+            disable(table, PlayerAvatarPart.RIGHT_SHOULDER, PlayerAvatarPart.RIGHT_FOREARM);
+            disable(table, PlayerAvatarPart.RIGHT_FOREARM, PlayerAvatarPart.RIGHT_WRIST);
+            disable(table, PlayerAvatarPart.WAIST, PlayerAvatarPart.RIGHT_HIP);
+            disable(table, PlayerAvatarPart.RIGHT_HIP, PlayerAvatarPart.RIGHT_SHIN);
+            disable(table, PlayerAvatarPart.WAIST, PlayerAvatarPart.LEFT_SHOULDER);
+            disable(table, PlayerAvatarPart.WAIST, PlayerAvatarPart.LEFT_FOREARM);
+            disable(table, PlayerAvatarPart.LEFT_SHOULDER, PlayerAvatarPart.LEFT_FOREARM);
+            disable(table, PlayerAvatarPart.LEFT_FOREARM, PlayerAvatarPart.LEFT_WRIST);
+            disable(table, PlayerAvatarPart.WAIST, PlayerAvatarPart.LEFT_HIP);
+            disable(table, PlayerAvatarPart.LEFT_HIP, PlayerAvatarPart.LEFT_SHIN);
             return table;
         }
 
-        private static void disable(GroupFilterTable table, PlayerBodyPart a, PlayerBodyPart b) {
+        private static void disable(GroupFilterTable table, PlayerAvatarPart a, PlayerAvatarPart b) {
             table.disableCollision(a.ordinal(), b.ordinal());
         }
     }
@@ -73,10 +74,10 @@ public class DefaultPlayerRigidBody extends Body {
     private boolean modifyingAllowed = true;
 
     @Getter
-    private volatile UUID associatedPlayerId;
+    private volatile UUID playerId;
 
     @Getter
-    private volatile PlayerBodyPart bodyPart;
+    private volatile PlayerAvatarPart avatarPart;
 
     @Getter
     private volatile Vec3 size;
@@ -93,12 +94,12 @@ public class DefaultPlayerRigidBody extends Body {
 
     private volatile VRBodyPartData trackingTarget;
 
-    public DefaultPlayerRigidBody(BodyType<? extends Body> type, PhysicsWorld physicsWorld, UUID uuid) {
+    public DefaultPlayerAvatarBody(BodyType<? extends Body> type, PhysicsWorld physicsWorld, UUID uuid) {
         super(type, physicsWorld, uuid);
     }
 
     public static int createJoltBody(Body body, RigidBodyFactory factory) {
-        if (!(body instanceof DefaultPlayerRigidBody playerRigidBody)) {
+        if (!(body instanceof DefaultPlayerAvatarBody playerRigidBody)) {
             return Jolt.cInvalidBodyId;
         }
 
@@ -108,14 +109,14 @@ public class DefaultPlayerRigidBody extends Body {
                 ShapeSettings shapeSettings = new BoxShapeSettings(
                         new Vec3(playerRigidBody.size.getX() / 2, playerRigidBody.size.getY() / 2, playerRigidBody.size.getZ() / 2)
                 );
-                ConstCollisionGroup collisionGroup = new CollisionGroup(CollisionFilter.TABLE, playerRigidBody.collisionGroup, playerRigidBody.bodyPart.ordinal());
+                ConstCollisionGroup collisionGroup = new CollisionGroup(CollisionFilter.TABLE, playerRigidBody.collisionGroup, playerRigidBody.avatarPart.ordinal());
                 MassProperties massProperties = new MassProperties();
                 BodyCreationSettings bcs = new BodyCreationSettings()
         ) {
             bcs.setMotionType(EMotionType.Dynamic);
             bcs.setObjectLayer(ObjectLayer.MOVING.getValue());
             bcs.setCollisionGroup(collisionGroup);
-            massProperties.setMass(getMass(playerRigidBody.bodyPart));
+            massProperties.setMass(getMass(playerRigidBody.avatarPart));
             bcs.setMassPropertiesOverride(massProperties);
             bcs.setOverrideMassProperties(EOverrideMassProperties.CalculateInertia);
             return factory.create(shapeSettings, bcs);
@@ -125,8 +126,8 @@ public class DefaultPlayerRigidBody extends Body {
     /**
      * @return the mass in kg, as the boxes would have a head heavier than the torso with a uniform density
      */
-    private static float getMass(PlayerBodyPart bodyPart) {
-        return switch (bodyPart) {
+    private static float getMass(PlayerAvatarPart avatarPart) {
+        return switch (avatarPart) {
             case HEAD -> 5f;
             case WAIST -> 34f;
             case RIGHT_SHOULDER, LEFT_SHOULDER -> 2f;
@@ -138,13 +139,13 @@ public class DefaultPlayerRigidBody extends Body {
         };
     }
 
-    public void init(Player associatedPlayer, PlayerBodyPart bodyPart, Vec3 size, int collisionGroup, Vec3 trackingOffset, Vec3 grabPoint, float scale) {
+    public void init(Player player, PlayerAvatarPart avatarPart, Vec3 size, int collisionGroup, Vec3 trackingOffset, Vec3 grabPoint, float scale) {
         if (!modifyingAllowed) {
             return;
         }
 
-        this.associatedPlayerId = associatedPlayer.getUUID();
-        this.bodyPart = bodyPart;
+        this.playerId = player.getUUID();
+        this.avatarPart = avatarPart;
         this.size = size;
         this.collisionGroup = collisionGroup;
         this.trackingOffset = trackingOffset;
@@ -170,7 +171,7 @@ public class DefaultPlayerRigidBody extends Body {
         RVec3Arg targetBodyPosition = Op.plus(target.getPosition(), Op.star(target.getRotation(), trackingOffset));
 
         // todo: this is some crazy bs that I will work on after testing
-        if (bodyPart == PlayerBodyPart.HEAD) {
+        if (avatarPart == PlayerAvatarPart.HEAD) {
             targetBodyPosition = Op.plus(targetBodyPosition, new Vec3(0f, 0.15f, 0f));
         }
 
@@ -184,23 +185,23 @@ public class DefaultPlayerRigidBody extends Body {
     }
 
     public static void writeData(Body body, FriendlyByteBuf buf) {
-        if (!(body instanceof DefaultPlayerRigidBody playerRigidBody)) {
+        if (!(body instanceof DefaultPlayerAvatarBody playerRigidBody)) {
             return;
         }
 
-        buf.writeUUID(playerRigidBody.associatedPlayerId);
-        buf.writeEnum(playerRigidBody.bodyPart);
+        buf.writeUUID(playerRigidBody.playerId);
+        buf.writeEnum(playerRigidBody.avatarPart);
         InteractivityCodecs.writeVec3(buf, playerRigidBody.trackingOffset);
         buf.writeFloat(playerRigidBody.scale);
     }
 
     public static void readData(Body body, FriendlyByteBuf buf) {
-        if (!(body instanceof DefaultPlayerRigidBody playerRigidBody)) {
+        if (!(body instanceof DefaultPlayerAvatarBody playerRigidBody)) {
             return;
         }
 
-        playerRigidBody.associatedPlayerId = buf.readUUID();
-        playerRigidBody.bodyPart = buf.readEnum(PlayerBodyPart.class);
+        playerRigidBody.playerId = buf.readUUID();
+        playerRigidBody.avatarPart = buf.readEnum(PlayerAvatarPart.class);
         playerRigidBody.size = InteractivityCodecs.readVec3(buf);
         playerRigidBody.scale = buf.readFloat();
     }

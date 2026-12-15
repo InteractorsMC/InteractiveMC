@@ -14,9 +14,9 @@ import net.minecraft.resources.ResourceLocation;
 import org.clwn.interactivemc.api.vr.VRProvider;
 import org.clwn.interactivemc.builtin.InteractiveMCBuiltin;
 import org.clwn.interactivemc.core.client.InteractiveMCClient;
+import org.clwn.interactivemc.core.interaction.PlayerInteractionManager;
 import org.clwn.interactivemc.core.network.PacketRegistry;
 import org.clwn.interactivemc.core.util.platform.Services;
-import org.clwn.interactivity.api.event.SubscribeEvent;
 import org.slf4j.Logger;
 
 public class InteractiveMC {
@@ -33,6 +33,8 @@ public class InteractiveMC {
         InteractiveMCBuiltin.init();
 
         VRProvider.CURRENT_VR_PROVIDER.getDataProvider().init();
+
+        PlayerInteractionManager.init();
     }
 
     /**

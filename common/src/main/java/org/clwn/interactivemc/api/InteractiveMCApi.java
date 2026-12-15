@@ -8,7 +8,7 @@
 
 package org.clwn.interactivemc.api;
 
-import org.clwn.interactivemc.api.body.PlayerBodyManager;
+import org.clwn.interactivemc.api.body.PlayerAvatarManager;
 import org.clwn.interactivemc.core.InteractiveMCApiImpl;
 
 public interface InteractiveMCApi {
@@ -16,5 +16,5 @@ public interface InteractiveMCApi {
         return InteractiveMCApiImpl.INSTANCE;
     }
 
-    PlayerBodyManager getPlayerBodyManager();
+    PlayerAvatarManager getPlayerBodyManager();
 }

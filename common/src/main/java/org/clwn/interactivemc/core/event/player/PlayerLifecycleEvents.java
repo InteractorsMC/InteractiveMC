@@ -10,7 +10,7 @@ package org.clwn.interactivemc.core.event.player;
 
 import net.minecraft.world.entity.player.Player;
 import org.clwn.interactivemc.api.vr.VRProvider;
-import org.clwn.interactivemc.core.body.PlayerBodyManagerImpl;
+import org.clwn.interactivemc.core.body.PlayerAvatarManagerImpl;
 import org.clwn.interactivity.core.physics.PhysicsPipelineImpl;
 
 /**
@@ -31,7 +31,7 @@ public class PlayerLifecycleEvents {
      */
     public static void spawnPlayer(Player player) {
         // todo: respawn player
-        PhysicsPipelineImpl.INSTANCE.getPhysicsWorld(player.level()).execute(() -> PlayerBodyManagerImpl.INSTANCE.createBody(
+        PhysicsPipelineImpl.INSTANCE.getPhysicsWorld(player.level()).execute(() -> PlayerAvatarManagerImpl.INSTANCE.createBody(
                 player,
                 VRProvider.CURRENT_VR_PROVIDER.getDataProvider().getPlayerPose(player).getPlayerScale()
         ));
@@ -43,6 +43,6 @@ public class PlayerLifecycleEvents {
      * @param player the player that left
      */
     public static void removePlayer(Player player) {
-        PhysicsPipelineImpl.INSTANCE.getPhysicsWorld(player.level()).execute(() -> PlayerBodyManagerImpl.INSTANCE.removeBody(player));
+        PhysicsPipelineImpl.INSTANCE.getPhysicsWorld(player.level()).execute(() -> PlayerAvatarManagerImpl.INSTANCE.removeBody(player));
     }
 }

@@ -9,7 +9,7 @@ package org.clwn.interactivemc.api.body;
 
 import net.minecraft.world.entity.player.Player;
 
-public interface PlayerBodyProvider {
+public interface PlayerAvatarProvider {
     // todo: fbt + height calibration
 
     /**
@@ -17,13 +17,13 @@ public interface PlayerBodyProvider {
      * <p>
      * The recommended full body implementation is:
      * <ul>
-     *     <li>Create Ragdoll with all defined {@link PlayerBodyPart} body parts</li>
+     *     <li>Create Ragdoll with all defined {@link PlayerAvatarPart} body parts</li>
      *     <li>todo: provide more documentation after built-in implementation</li>
      * </ul>
      * @param player
      * @param playerScale
      */
-    PlayerBody createBody(Player player, float playerScale);
+    PlayerAvatar<?> createBody(Player player, float playerScale);
 
     boolean canBeUsedForPlayer(Player player);
 

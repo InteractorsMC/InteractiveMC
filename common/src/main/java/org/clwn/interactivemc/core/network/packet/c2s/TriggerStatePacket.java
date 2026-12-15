@@ -11,7 +11,7 @@ package org.clwn.interactivemc.core.network.packet.c2s;
 import lombok.Getter;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
-import org.clwn.interactivemc.api.body.PlayerBodyPart;
+import org.clwn.interactivemc.api.body.PlayerAvatarPart;
 import org.clwn.interactivemc.api.interaction.TriggerState;
 import org.clwn.interactivemc.core.InteractiveMC;
 import org.clwn.interactivemc.core.network.packet.BodyPartInteractionPacket;
@@ -35,11 +35,11 @@ public class TriggerStatePacket extends BodyPartInteractionPacket {
     /**
      * Constructs a new grab request packet.
      *
-     * @param playerBodyPart the body part performing the trigger action
+     * @param playerAvatarPart the body part performing the trigger action
      * @param triggerState   the trigger state to set
      */
-    public TriggerStatePacket(PlayerBodyPart playerBodyPart, TriggerState triggerState) {
-        super(playerBodyPart);
+    public TriggerStatePacket(PlayerAvatarPart playerAvatarPart, TriggerState triggerState) {
+        super(playerAvatarPart);
         this.triggerState = triggerState;
     }
 
@@ -56,7 +56,7 @@ public class TriggerStatePacket extends BodyPartInteractionPacket {
      * @return a new instance of the grab packet
      */
     public static TriggerStatePacket decode(FriendlyByteBuf buf) {
-        return new TriggerStatePacket(buf.readEnum(PlayerBodyPart.class), buf.readEnum(TriggerState.class));
+        return new TriggerStatePacket(buf.readEnum(PlayerAvatarPart.class), buf.readEnum(TriggerState.class));
     }
 
     @Override

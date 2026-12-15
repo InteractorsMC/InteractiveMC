@@ -7,7 +7,7 @@
  */
 package org.clwn.interactivemc.api.body;
 
-public enum PlayerBodyPart {
+public enum PlayerAvatarPart {
     HEAD,
     WAIST,
 

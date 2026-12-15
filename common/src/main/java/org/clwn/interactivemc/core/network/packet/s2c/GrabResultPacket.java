@@ -9,10 +9,12 @@ package org.clwn.interactivemc.core.network.packet.s2c;
 
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
-import org.clwn.interactivemc.api.body.PlayerBodyPart;
+import org.clwn.interactivemc.api.body.PlayerAvatarPart;
 import org.clwn.interactivemc.core.InteractiveMC;
+import org.clwn.interactivemc.core.client.interaction.ClientPlayerInteractionManager;
 import org.clwn.interactivemc.core.network.packet.BodyPartInteractionPacket;
 import org.clwn.interactivemc.core.network.packet.c2s.GripStatePacket;
+import org.clwn.interactivity.api.InteractivityAPI;
 import org.clwn.interactivity.api.network.PacketContext;
 import org.jetbrains.annotations.Nullable;
 
@@ -49,11 +51,11 @@ public class GrabResultPacket extends BodyPartInteractionPacket {
     /**
      * Constructs a new grab result packet.
      *
-     * @param playerBodyPart the body part that performed the grab
+     * @param playerAvatarPart the body part that performed the grab
      * @param grabbedBodyUUID the UUID of the grabbed body, or null if grab failed
      */
-    public GrabResultPacket(PlayerBodyPart playerBodyPart, @Nullable UUID grabbedBodyUUID, boolean isAttached) {
-        super(playerBodyPart);
+    public GrabResultPacket(PlayerAvatarPart playerAvatarPart, @Nullable UUID grabbedBodyUUID, boolean isAttached) {
+        super(playerAvatarPart);
 
         if (grabbedBodyUUID == null) {
             isBodyPresent = false;
@@ -74,15 +76,15 @@ public class GrabResultPacket extends BodyPartInteractionPacket {
      * @return a new instance of the grab result packet
      */
     public static GrabResultPacket decode(FriendlyByteBuf buf) {
-        PlayerBodyPart playerBodyPart = buf.readEnum(PlayerBodyPart.class);
+        PlayerAvatarPart playerAvatarPart = buf.readEnum(PlayerAvatarPart.class);
 
         boolean isBodyPresent = buf.readBoolean();
 
         if (isBodyPresent) {
-            return new GrabResultPacket(playerBodyPart, buf.readUUID(), buf.readBoolean());
+            return new GrabResultPacket(playerAvatarPart, buf.readUUID(), buf.readBoolean());
         }
         else {
-            return new GrabResultPacket(playerBodyPart, null, buf.readBoolean());
+            return new GrabResultPacket(playerAvatarPart, null, buf.readBoolean());
         }
     }
 
@@ -129,30 +131,12 @@ public class GrabResultPacket extends BodyPartInteractionPacket {
     @Override
     public void handle(@Nullable PacketContext context) {
         if (context == null) return;
-        // todo
-//        PlayerBodyPart playerBodyPart = getPlayerBodyPart();
-//        UUID currentId = getGrabbedBodyUUID();
-//
-//        UUID previousId = ClientPlayerBodyDataStore.grabbedBodies.put(playerBodyPart, currentId);
-//
-//        System.out.println(ClientPlayerBodyDataStore.grabbedBodies);
-//
-//        if (Objects.equals(previousId, currentId)) {
-//            return;
-//        }
-//
-//        if (previousId != null) {
-//            Body oldBody = InteractivityClientUtils.getBody(previousId);
-//            if (oldBody instanceof IGrabbable grabbable) {
-//                grabbable.onReleaseClient(context.player(), playerBodyPart, isAttached);
-//            }
-//        }
-//
-//        if (currentId != null) {
-//            Body newBody = InteractivityClientUtils.getBody(currentId);
-//            if (newBody instanceof IGrabbable grabbable) {
-//                grabbable.onGrabClient(context.player(), playerBodyPart, isAttached);
-//            }
-//        }
+
+        ClientPlayerInteractionManager.onGrabResult(
+                getPlayerAvatarPart(),
+                getGrabbedBodyUUID() != null
+                        ? InteractivityAPI.getInstance().getPhysicsPipeline().getPhysicsWorld(context.player().level()).getBodyManager().getBody(getGrabbedBodyUUID())
+                        : null
+        );
     }
 }

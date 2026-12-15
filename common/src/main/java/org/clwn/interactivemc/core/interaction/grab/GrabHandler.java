@@ -17,7 +17,8 @@ import com.github.stephengold.joltjni.readonly.ConstBodyLockInterface;
 import com.github.stephengold.joltjni.readonly.ConstNarrowPhaseQuery;
 import com.github.stephengold.joltjni.readonly.RVec3Arg;
 import net.minecraft.world.entity.player.Player;
-import org.clwn.interactivemc.api.body.PlayerBodyPart;
+import org.clwn.interactivemc.api.body.PlayerAvatarBody;
+import org.clwn.interactivemc.api.body.PlayerAvatarPart;
 import org.clwn.interactivemc.api.event.GrabMountEvent;
 import org.clwn.interactivemc.api.interaction.GrabPoint;
 import org.clwn.interactivemc.core.interaction.PlayerInteractionState;
@@ -25,6 +26,7 @@ import org.clwn.interactivity.api.InteractivityAPI;
 import org.clwn.interactivity.api.physics.body.Body;
 import org.clwn.interactivity.api.physics.constraint.Constraint;
 import org.clwn.interactivity.api.physics.constraint.ConstraintType;
+import org.clwn.interactivity.api.physics.world.PhysicsWorld;
 import org.clwn.interactivity.api.physics.world.ServerPhysicsWorld;
 import org.clwn.interactivity.api.util.math.Conversions;
 import org.jetbrains.annotations.NotNull;
@@ -33,6 +35,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.UUID;
 
 public class GrabHandler {
     private static final float GRAB_RADIUS = 0.15f;
@@ -51,7 +54,7 @@ public class GrabHandler {
     public record GrabResult(@NotNull Body grabbedBody, @Nullable Constraint<?> grabConstraint) {
     }
 
-    public static @Nullable GrabResult attemptGrab(ServerPhysicsWorld physicsWorld, Player player, PlayerInteractionState playerState, PlayerBodyPart bodyPart) {
+    public static @Nullable GrabResult attemptGrab(ServerPhysicsWorld physicsWorld, Player player, PlayerInteractionState playerState, PlayerAvatarPart bodyPart) {
         ConstBodyLockInterface lockInterface = physicsWorld.getJoltBridge().getBodyLockInterface();
 
         GrabResult instantGrabResult = attemptInstantGrab(physicsWorld, lockInterface, player, playerState, bodyPart);
@@ -63,8 +66,8 @@ public class GrabHandler {
     }
 
     @Nullable
-    private static GrabResult attemptInstantGrab(ServerPhysicsWorld physicsWorld, ConstBodyLockInterface lockInterface, Player player, PlayerInteractionState playerState, PlayerBodyPart bodyPart) {
-        List<Candidate> candidates = findInstantGrabCandidates(physicsWorld, lockInterface, playerState, bodyPart);
+    private static GrabResult attemptInstantGrab(ServerPhysicsWorld physicsWorld, ConstBodyLockInterface lockInterface, Player player, PlayerInteractionState playerState, PlayerAvatarPart bodyPart) {
+        List<Candidate> candidates = findInstantGrabCandidates(physicsWorld, lockInterface, player.getUUID(), playerState.getPlayerAvatar().getBodyPart(bodyPart));
 
         for (Candidate candidate : candidates) {
             GrabResult grabResult = tryInstantGrabCandidate(physicsWorld, lockInterface, player, playerState, bodyPart, candidate);
@@ -77,7 +80,7 @@ public class GrabHandler {
     /**
      * @return List of candidates sorted by closest
      */
-    private static @NotNull List<Candidate> findInstantGrabCandidates(ServerPhysicsWorld physicsWorld, ConstBodyLockInterface lockInterface, PlayerInteractionState playerState, PlayerBodyPart bodyPart) {
+    public static <T extends Body & PlayerAvatarBody> @NotNull List<Candidate> findInstantGrabCandidates(PhysicsWorld physicsWorld, ConstBodyLockInterface lockInterface, UUID playerId, T avatarBody) {
         ConstNarrowPhaseQuery narrowPhaseQuery = physicsWorld.getJoltBridge().getNarrowPhaseQuery();
 
         List<Candidate> candidates = new ArrayList<>();
@@ -88,11 +91,10 @@ public class GrabHandler {
                 AllHitCollideShapeCollector collector = new AllHitCollideShapeCollector()
         ) {
 
-            RVec3Arg grabPoint = playerState.getPlayerBody()
-                    .getBodyPartGrabPoint(bodyPart);
+            RVec3Arg grabPoint = PlayerAvatarBody.getWorldGrabPoint(avatarBody);
 
             RMat44 comTransform = RMat44.sRotationTranslation(
-                    Conversions.toJolt(playerState.getPlayerBody().getBodyPart(bodyPart).getRotation()),
+                    Conversions.toJolt(avatarBody.getRotation()),
                     grabPoint
             );
 
@@ -114,7 +116,10 @@ public class GrabHandler {
 
             for (CollideShapeResult result : results) {
                 Body candidate = physicsWorld.getBodyManager().getBodyByJoltId(result.getBodyId2());
-                if (candidate == null || playerState.getPlayerBody().isPlayerBody(candidate)) {
+                if (candidate == null
+                        || candidate instanceof PlayerAvatarBody avatarCandidate
+                        && playerId.equals(avatarCandidate.getPlayerId())
+                ) {
                     continue;
                 }
 
@@ -136,16 +141,16 @@ public class GrabHandler {
         return candidates;
     }
 
-    private record Candidate(Body body, RVec3Arg grabOnBody) {
+    public record Candidate(Body body, RVec3Arg grabOnBody) {
     }
 
-    private static @Nullable GrabResult tryInstantGrabCandidate(ServerPhysicsWorld physicsWorld, ConstBodyLockInterface lockInterface, Player player, PlayerInteractionState playerState, PlayerBodyPart bodyPart, Candidate candidate) {
+    private static @Nullable GrabResult tryInstantGrabCandidate(ServerPhysicsWorld physicsWorld, ConstBodyLockInterface lockInterface, Player player, PlayerInteractionState playerState, PlayerAvatarPart bodyPart, Candidate candidate) {
         // todo: terrain grab
 
         GrabPoint grabPoint = new GrabPoint(
                 candidate.grabOnBody(),
                 Op.star(
-                        Conversions.toJolt(playerState.getPlayerBody().getBodyPart(bodyPart).getRotation()).conjugated(),
+                        Conversions.toJolt(playerState.getPlayerAvatar().getBodyPart(bodyPart).getRotation()).conjugated(),
                         Conversions.toJolt(candidate.body().getRotation())
                 ),
                 true
@@ -163,16 +168,16 @@ public class GrabHandler {
             return null;
         }
 
-        physicsWorld.getContactManager().ignoreCollision(playerState.getPlayerBody().getBodyPart(bodyPart), candidate.body());
+        physicsWorld.getContactManager().ignoreCollision(playerState.getPlayerAvatar().getBodyPart(bodyPart), candidate.body());
 
         return new GrabResult(candidate.body(), constraint);
     }
 
-    public static @Nullable Constraint<SixDofConstraint> attach(ServerPhysicsWorld physicsWorld, ConstBodyLockInterface lockInterface, PlayerInteractionState playerState, PlayerBodyPart bodyPart, Body grabbedBody, GrabPoint grabPoint) {
+    public static @Nullable Constraint<SixDofConstraint> attach(ServerPhysicsWorld physicsWorld, ConstBodyLockInterface lockInterface, PlayerInteractionState playerState, PlayerAvatarPart bodyPart, Body grabbedBody, GrabPoint grabPoint) {
         RVec3 grabPointGrabberCOM;
 
-        Body playerBody = playerState.getPlayerBody().getBodyPart(bodyPart);
-        RVec3Arg bodyPartGrabPoint = playerState.getPlayerBody().getBodyPartGrabPoint(bodyPart);
+        var playerBody = playerState.getPlayerAvatar().getBodyPart(bodyPart);
+        RVec3Arg bodyPartGrabPoint = PlayerAvatarBody.getWorldGrabPoint(playerBody);
 
         try (BodyLockRead lock = new BodyLockRead(lockInterface, playerBody.getPhysicsId())) {
             if (!lock.succeededAndIsInBroadPhase()) {
@@ -215,12 +220,12 @@ public class GrabHandler {
         return constraint;
     }
 
-    private static @Nullable GrabResult attemptRemoteGrab(ServerPhysicsWorld physicsWorld, ConstBodyLockInterface lockInterface, PlayerInteractionState playerState, PlayerBodyPart bodyPart) {
+    private static @Nullable GrabResult attemptRemoteGrab(ServerPhysicsWorld physicsWorld, ConstBodyLockInterface lockInterface, PlayerInteractionState playerState, PlayerAvatarPart bodyPart) {
         return null;
     }
 
-    public static void attemptRelease(ServerPhysicsWorld physicsWorld, PlayerInteractionState playerState, PlayerBodyPart bodyPart) {
+    public static void attemptRelease(ServerPhysicsWorld physicsWorld, PlayerInteractionState playerState, PlayerAvatarPart bodyPart) {
         physicsWorld.getConstraintManager().removeConstraint(playerState.getBodyPartData().get(bodyPart).getConstraint());
-        physicsWorld.getContactManager().unignoreCollision(playerState.getPlayerBody().getBodyPart(bodyPart), playerState.getBodyPartData().get(bodyPart).getGrabbedBody());
+        physicsWorld.getContactManager().unignoreCollision(playerState.getPlayerAvatar().getBodyPart(bodyPart), playerState.getBodyPartData().get(bodyPart).getGrabbedBody());
     }
 }

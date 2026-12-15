@@ -11,8 +11,7 @@ package org.clwn.interactivemc.api.event;
 import lombok.Getter;
 import lombok.Setter;
 import net.minecraft.world.entity.player.Player;
-import org.clwn.interactivemc.api.body.PlayerBodyPart;
-import org.clwn.interactivemc.api.interaction.GrabPoint;
+import org.clwn.interactivemc.api.body.PlayerAvatarPart;
 import org.clwn.interactivity.api.event.CustomEvent;
 import org.clwn.interactivity.api.physics.body.Body;
 import org.clwn.interactivity.api.physics.world.PhysicsWorld;
@@ -25,7 +24,7 @@ public class RemovePullStartEvent extends BodyPartEvent implements CustomEvent {
     @Setter
     protected boolean canceled;
 
-    public RemovePullStartEvent(PhysicsWorld physicsWorld, Body body, Player player, PlayerBodyPart bodyPart) {
+    public RemovePullStartEvent(PhysicsWorld physicsWorld, Body body, Player player, PlayerAvatarPart bodyPart) {
         super(physicsWorld, body, player, bodyPart);
     }
 }

@@ -10,7 +10,7 @@ package org.clwn.interactivemc.core.network.packet.c2s;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import org.clwn.interactivemc.api.InteractiveMCApi;
-import org.clwn.interactivemc.api.body.PlayerBodyPart;
+import org.clwn.interactivemc.api.body.PlayerAvatarPart;
 import org.clwn.interactivemc.api.vr.VRBodyPartData;
 import org.clwn.interactivemc.api.vr.VRBodyPartDataImpl;
 import org.clwn.interactivemc.api.vr.VRPose;
@@ -60,8 +60,8 @@ public class FrameVRPosePacket implements NetworkPacket {
 
     public static FrameVRPosePacket decode(FriendlyByteBuf buf) {
         // Read all body parts into a map (stored by enum key)
-        Map<PlayerBodyPart, VRBodyPartData> map = new EnumMap<>(PlayerBodyPart.class);
-        for (PlayerBodyPart part : PlayerBodyPart.values()) {
+        Map<PlayerAvatarPart, VRBodyPartData> map = new EnumMap<>(PlayerAvatarPart.class);
+        for (PlayerAvatarPart part : PlayerAvatarPart.values()) {
             map.put(part, readBodyPartData(buf));
         }
 
@@ -86,7 +86,7 @@ public class FrameVRPosePacket implements NetworkPacket {
 
     @Override
     public void encode(FriendlyByteBuf buf) {
-        for (PlayerBodyPart part : PlayerBodyPart.values()) {
+        for (PlayerAvatarPart part : PlayerAvatarPart.values()) {
             writeBodyPartData(buf, pose.getBodyPartData(part));
         }
 

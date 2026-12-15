@@ -10,7 +10,7 @@ package org.clwn.interactivemc.api.interaction;
 import com.github.stephengold.joltjni.readonly.QuatArg;
 import com.github.stephengold.joltjni.readonly.RVec3Arg;
 import net.minecraft.world.entity.player.Player;
-import org.clwn.interactivemc.api.body.PlayerBodyPart;
+import org.clwn.interactivemc.api.body.PlayerAvatarPart;
 
 @FunctionalInterface
 public interface CustomGrabPointConfigurator {
@@ -30,5 +30,5 @@ public interface CustomGrabPointConfigurator {
      *                           {@code rotationDifference}.
      * @return {@link GrabPoint}, or {@code null} to prevent grabbing.
      */
-    GrabPoint configure(Player player, PlayerBodyPart bodyPart, RVec3Arg intersectionPoint, QuatArg rotationDifference);
+    GrabPoint configure(Player player, PlayerAvatarPart bodyPart, RVec3Arg intersectionPoint, QuatArg rotationDifference);
 }

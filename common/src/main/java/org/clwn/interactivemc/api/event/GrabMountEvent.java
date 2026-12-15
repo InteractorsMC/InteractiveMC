@@ -11,7 +11,7 @@ package org.clwn.interactivemc.api.event;
 import lombok.Getter;
 import lombok.Setter;
 import net.minecraft.world.entity.player.Player;
-import org.clwn.interactivemc.api.body.PlayerBodyPart;
+import org.clwn.interactivemc.api.body.PlayerAvatarPart;
 import org.clwn.interactivemc.api.interaction.GrabPoint;
 import org.clwn.interactivity.api.event.CustomEvent;
 import org.clwn.interactivity.api.physics.body.Body;
@@ -32,7 +32,7 @@ public class GrabMountEvent extends BodyPartEvent implements CustomEvent {
     @Getter
     private final boolean remote;
 
-    public GrabMountEvent(PhysicsWorld physicsWorld, Body body, Player player, PlayerBodyPart bodyPart, boolean remote, GrabPoint grabPoint) {
+    public GrabMountEvent(PhysicsWorld physicsWorld, Body body, Player player, PlayerAvatarPart bodyPart, boolean remote, GrabPoint grabPoint) {
         super(physicsWorld, body, player, bodyPart);
         this.remote = remote;
         this.grabPoint = grabPoint;
