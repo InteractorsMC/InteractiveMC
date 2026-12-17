@@ -90,25 +90,29 @@ public class DefaultPlayerAvatar implements PlayerAvatar<DefaultPlayerAvatarBody
         RVec3 origin = Conversions.toJolt(player.position());
         Vec3 noOffset = new Vec3();
 
-        // Tracking positions are at the eyes and at the hand tips
         Vec3 wristTrackingOffset = pixels(0, 0, 1.5f);
-        Vec3 wristGrabPoint = pixels(0, 0, -1.5f);
+        Vec3 rightWristGrabPoint = pixels(-2, 0, 0);
+        Vec3 leftWristGrabPoint = pixels(2, 0, 0);
+        Vec3 waistTrackingOffset = pixels(0, 6, 0);
+        Vec3 shoulderTrackingOffset = pixels(0, 2.25f, 0);
+        Vec3 hipTrackingOffset = pixels(0, 3, 0);
+        Vec3 shinTrackingOffset = pixels(0, 3, 0);
 
-        DefaultPlayerAvatarBody waist = createBodyPart(PlayerAvatarPart.WAIST, origin, scale, pixels(0, 18, 0), pixels(8, 12, 4), noOffset, noOffset);
+        DefaultPlayerAvatarBody waist = createBodyPart(PlayerAvatarPart.WAIST, origin, scale, pixels(0, 18, 0), pixels(8, 12, 4), waistTrackingOffset, noOffset);
         DefaultPlayerAvatarBody head = createBodyPart(PlayerAvatarPart.HEAD, origin, scale, pixels(0, 28, 0), pixels(8, 8, 8), noOffset, noOffset);
 
         // The arm is 4.5 pixels of upper arm, 4.5 of forearm and 3 of hand
-        DefaultPlayerAvatarBody rightShoulder = createBodyPart(PlayerAvatarPart.RIGHT_SHOULDER, origin, scale, pixels(6, 21.75f, 0), pixels(4, 4.5f, 4), noOffset, noOffset);
+        DefaultPlayerAvatarBody rightShoulder = createBodyPart(PlayerAvatarPart.RIGHT_SHOULDER, origin, scale, pixels(6, 21.75f, 0), pixels(4, 4.5f, 4), shoulderTrackingOffset, noOffset);
         DefaultPlayerAvatarBody rightForearm = createBodyPart(PlayerAvatarPart.RIGHT_FOREARM, origin, scale, pixels(6, 19.5f, -2.25f), pixels(4, 4, 4.5f), noOffset, noOffset);
-        DefaultPlayerAvatarBody rightWrist = createBodyPart(PlayerAvatarPart.RIGHT_WRIST, origin, scale, pixels(6, 19.5f, -6), pixels(4, 4, 3), wristTrackingOffset, wristGrabPoint);
-        DefaultPlayerAvatarBody rightHip = createBodyPart(PlayerAvatarPart.RIGHT_HIP, origin, scale, pixels(2, 9, 0), pixels(4, 6, 4), noOffset, noOffset);
-        DefaultPlayerAvatarBody rightShin = createBodyPart(PlayerAvatarPart.RIGHT_SHIN, origin, scale, pixels(2, 3, 0), pixels(4, 6, 4), noOffset, noOffset);
+        DefaultPlayerAvatarBody rightWrist = createBodyPart(PlayerAvatarPart.RIGHT_WRIST, origin, scale, pixels(6, 19.5f, -6), pixels(4, 4, 3), wristTrackingOffset, rightWristGrabPoint);
+        DefaultPlayerAvatarBody rightHip = createBodyPart(PlayerAvatarPart.RIGHT_HIP, origin, scale, pixels(2, 9, 0), pixels(4, 6, 4), hipTrackingOffset, noOffset);
+        DefaultPlayerAvatarBody rightShin = createBodyPart(PlayerAvatarPart.RIGHT_SHIN, origin, scale, pixels(2, 3, 0), pixels(4, 6, 4), shinTrackingOffset, noOffset);
 
-        DefaultPlayerAvatarBody leftShoulder = createBodyPart(PlayerAvatarPart.LEFT_SHOULDER, origin, scale, pixels(-6, 21.75f, 0), pixels(4, 4.5f, 4), noOffset, noOffset);
+        DefaultPlayerAvatarBody leftShoulder = createBodyPart(PlayerAvatarPart.LEFT_SHOULDER, origin, scale, pixels(-6, 21.75f, 0), pixels(4, 4.5f, 4), shoulderTrackingOffset, noOffset);
         DefaultPlayerAvatarBody leftForearm = createBodyPart(PlayerAvatarPart.LEFT_FOREARM, origin, scale, pixels(-6, 19.5f, -2.25f), pixels(4, 4, 4.5f), noOffset, noOffset);
-        DefaultPlayerAvatarBody leftWrist = createBodyPart(PlayerAvatarPart.LEFT_WRIST, origin, scale, pixels(-6, 19.5f, -6), pixels(4, 4, 3), wristTrackingOffset, wristGrabPoint);
-        DefaultPlayerAvatarBody leftHip = createBodyPart(PlayerAvatarPart.LEFT_HIP, origin, scale, pixels(-2, 9, 0), pixels(4, 6, 4), noOffset, noOffset);
-        DefaultPlayerAvatarBody leftShin = createBodyPart(PlayerAvatarPart.LEFT_SHIN, origin, scale, pixels(-2, 3, 0), pixels(4, 6, 4), noOffset, noOffset);
+        DefaultPlayerAvatarBody leftWrist = createBodyPart(PlayerAvatarPart.LEFT_WRIST, origin, scale, pixels(-6, 19.5f, -6), pixels(4, 4, 3), wristTrackingOffset, leftWristGrabPoint);
+        DefaultPlayerAvatarBody leftHip = createBodyPart(PlayerAvatarPart.LEFT_HIP, origin, scale, pixels(-2, 9, 0), pixels(4, 6, 4), hipTrackingOffset, noOffset);
+        DefaultPlayerAvatarBody leftShin = createBodyPart(PlayerAvatarPart.LEFT_SHIN, origin, scale, pixels(-2, 3, 0), pixels(4, 6, 4), shinTrackingOffset, noOffset);
 
         Vec3 up = new Vec3(0f, 1f, 0f);
         Vec3 down = new Vec3(0f, -1f, 0f);
