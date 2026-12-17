@@ -9,11 +9,13 @@
 package org.clwn.interactivemc.core;
 
 import com.mojang.logging.LogUtils;
+import eu.midnightdust.lib.config.MidnightConfig;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import org.clwn.interactivemc.api.vr.VRProvider;
 import org.clwn.interactivemc.builtin.InteractiveMCBuiltin;
 import org.clwn.interactivemc.core.client.InteractiveMCClient;
+import org.clwn.interactivemc.core.config.InteractiveMCConfig;
 import org.clwn.interactivemc.core.interaction.PlayerInteractionManager;
 import org.clwn.interactivemc.core.network.PacketRegistry;
 import org.clwn.interactivemc.core.util.platform.Services;
@@ -24,6 +26,8 @@ public class InteractiveMC {
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public static void init() {
+        MidnightConfig.init(MOD_ID, InteractiveMCConfig.class);
+
         if (Services.PLATFORM.isClientEnvironment()) {
             InteractiveMCClient.init();
         }

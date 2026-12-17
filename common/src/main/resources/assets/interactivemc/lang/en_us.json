@@ -7,5 +7,13 @@
   "interactivemc.key.ograb": "Off-Hand Grab",
   "interactivemc.midnightconfig.title": "InteractiveMC",
   "interactivemc.midnightconfig.category.client": "Client",
-  "interactivemc.midnightconfig.testValue": "Test Value"
+  "interactivemc.midnightconfig.trackWaist": "Track Waist",
+  "interactivemc.midnightconfig.trackRightShoulder": "Track Right Shoulder",
+  "interactivemc.midnightconfig.trackRightForearm": "Track Right Forearm",
+  "interactivemc.midnightconfig.trackRightHip": "Track Right Hip",
+  "interactivemc.midnightconfig.trackRightShin": "Track Right Shin",
+  "interactivemc.midnightconfig.trackLeftShoulder": "Track Left Shoulder",
+  "interactivemc.midnightconfig.trackLeftForearm": "Track Left Forearm",
+  "interactivemc.midnightconfig.trackLeftHip": "Track Left Hip",
+  "interactivemc.midnightconfig.trackLeftShin": "Track Left Shin"
 }

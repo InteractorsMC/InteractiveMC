@@ -7,5 +7,13 @@
   "interactivemc.key.ograb": "Хват второй рукой",
   "interactivemc.midnightconfig.title": "InteractiveMC",
   "interactivemc.midnightconfig.category.client": "Клиент",
-  "interactivemc.midnightconfig.testValue": "Тестовое значение"
+  "interactivemc.midnightconfig.trackWaist": "Трекинг: Пояс",
+  "interactivemc.midnightconfig.trackRightShoulder": "Отслеживание правого плеча",
+  "interactivemc.midnightconfig.trackRightForearm": "Отслеживание правого предплечья",
+  "interactivemc.midnightconfig.trackRightHip": "Отслеживание правого бедра",
+  "interactivemc.midnightconfig.trackRightShin": "Отслеживание правой голени",
+  "interactivemc.midnightconfig.trackLeftShoulder": "Отслеживание левой плеча",
+  "interactivemc.midnightconfig.trackLeftForearm": "Отслеживание левой предплечья",
+  "interactivemc.midnightconfig.trackLeftHip": "Отслеживание левой бедра",
+  "interactivemc.midnightconfig.trackLeftShin": "Отслеживание левой голени"
 }
