@@ -17,6 +17,7 @@ import org.clwn.interactivemc.api.body.PlayerAvatarPart;
 import org.clwn.interactivemc.api.vr.VRBodyPartData;
 import org.clwn.interactivemc.api.vr.VRBodyPartDataImpl;
 import org.clwn.interactivemc.api.vr.VRPoseImpl;
+import org.clwn.interactivemc.core.util.PlayerMath;
 import org.clwn.interactivity.api.util.math.Conversions;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -63,14 +64,7 @@ public class VisorConversions {
         VRBodyPartData originPartData = map.get(waistPose != null ? PlayerAvatarPart.WAIST : PlayerAvatarPart.HEAD);
         RVec3Arg originPosition = new RVec3(originPartData.getPosition()).setY(pose.getOrigin().y());
 
-        QuatArg rotation = originPartData.getRotation();
-        float yaw = 2f * (float) Math.atan2(rotation.getY(), rotation.getW());
-        Quat originRotation = new Quat(
-                0f,
-                (float) Math.sin(yaw / 2f),
-                0f,
-                (float) Math.cos(yaw / 2f)
-        );
+        Quat originRotation = PlayerMath.getForwardHeadRotation(originPartData.getRotation());
 
         return new VRPoseImpl(
                 map,

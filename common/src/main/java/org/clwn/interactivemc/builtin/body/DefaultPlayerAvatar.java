@@ -17,7 +17,6 @@ import com.github.stephengold.joltjni.enumerate.EConstraintSpace;
 import com.github.stephengold.joltjni.enumerate.EMotorState;
 import com.github.stephengold.joltjni.enumerate.ESwingType;
 import com.github.stephengold.joltjni.operator.Op;
-import com.github.stephengold.joltjni.readonly.QuatArg;
 import com.github.stephengold.joltjni.readonly.RVec3Arg;
 import com.github.stephengold.joltjni.readonly.Vec3Arg;
 import net.minecraft.world.entity.player.Player;
@@ -27,6 +26,7 @@ import org.clwn.interactivemc.api.vr.VRBodyPartData;
 import org.clwn.interactivemc.api.vr.VRBodyPartDataImpl;
 import org.clwn.interactivemc.api.vr.VRPose;
 import org.clwn.interactivemc.builtin.registry.BodyRegistry;
+import org.clwn.interactivemc.core.util.PlayerMath;
 import org.clwn.interactivity.api.InteractivityAPI;
 import org.clwn.interactivity.api.physics.body.Body;
 import org.clwn.interactivity.api.physics.body.RemovalReason;
@@ -315,14 +315,7 @@ public class DefaultPlayerAvatar implements PlayerAvatar<DefaultPlayerAvatarBody
                     VRBodyPartData bodyPartData = vrPose.getBodyPartData(bodyPart);
                     if (bodyPartData == null && (bodyPart == PlayerAvatarPart.LEFT_SHIN || bodyPart == PlayerAvatarPart.RIGHT_SHIN)) {
                         VRBodyPartData headData = vrPose.getBodyPartData(PlayerAvatarPart.HEAD); // todo: should be waist if present
-                        QuatArg headRotation = headData.getRotation();
-                        float yaw = 2f * (float) Math.atan2(headRotation.getY(), headRotation.getW());
-                        Quat targetRotation = new Quat(
-                                (float) Math.sin(yaw / 2f),
-                                0f,
-                                0f,
-                                (float) Math.cos(yaw / 2f)
-                        );
+                        Quat targetRotation = PlayerMath.getForwardHeadRotation(headData.getRotation());
 
                         bodyPartData = new VRBodyPartDataImpl(
                                 Op.plus(
