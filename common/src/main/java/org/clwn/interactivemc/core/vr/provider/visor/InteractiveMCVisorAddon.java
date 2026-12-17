@@ -25,8 +25,6 @@ public class InteractiveMCVisorAddon implements VisorAddon {
             clientInit();
         }
 
-        ComponentRegistries registries = VisorAPI.addonManager().getRegistries();
-        registries.vrBodyTypes().registerComponent(new InvisibleVisorPlayerBodyType(this));
         VisorAPI.eventBus().registerListener(this, new VisorEventListener());
     }
 
@@ -37,6 +35,8 @@ public class InteractiveMCVisorAddon implements VisorAddon {
         ComponentRegistries registries = VisorAPI.addonManager().getRegistries();
 
         // action keys register happens in mixin
+
+        registries.vrBodyTypes().registerComponent(new InvisibleVisorPlayerBodyType(this));
 
         PoseUpdateTask poseUpdateTask = new PoseUpdateTask(this);
         registries.tasks().registerComponent(poseUpdateTask);

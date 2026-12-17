@@ -8,6 +8,7 @@
 
 package org.clwn.interactivemc.core.interaction;
 
+import com.github.stephengold.joltjni.SixDofConstraint;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.Setter;
@@ -55,7 +56,7 @@ public class PlayerInteractionState {
          * {@code null} if remote pull and not mounted.
          */
         @Setter
-        private @Nullable Constraint<?> constraint;
+        private @Nullable Constraint<SixDofConstraint> constraint;
 
         /**
          * If body should pull to player.

@@ -34,7 +34,7 @@ public class InteractiveMC {
 
         VRProvider.CURRENT_VR_PROVIDER.getDataProvider().init();
 
-        PlayerInteractionManager.init();
+        PlayerInteractionManager.INSTANCE.init();
     }
 
     /**

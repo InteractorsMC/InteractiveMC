@@ -9,6 +9,7 @@
 package org.clwn.interactivemc.api;
 
 import org.clwn.interactivemc.api.body.PlayerAvatarManager;
+import org.clwn.interactivemc.api.interaction.GrabManager;
 import org.clwn.interactivemc.core.InteractiveMCApiImpl;
 
 public interface InteractiveMCApi {
@@ -17,4 +18,6 @@ public interface InteractiveMCApi {
     }
 
     PlayerAvatarManager getPlayerBodyManager();
+
+    GrabManager getGrabManager();
 }

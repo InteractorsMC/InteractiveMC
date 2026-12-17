@@ -51,7 +51,7 @@ public class GrabHandler {
      */
     private static final float REMOTE_GRAB_MAX_DISTANCE = 10f;
 
-    public record GrabResult(@NotNull Body grabbedBody, @Nullable Constraint<?> grabConstraint) {
+    public record GrabResult(@NotNull Body grabbedBody, @Nullable Constraint<SixDofConstraint> grabConstraint) {
     }
 
     public static @Nullable GrabResult attemptGrab(ServerPhysicsWorld physicsWorld, Player player, PlayerInteractionState playerState, PlayerAvatarPart bodyPart) {
@@ -158,6 +158,8 @@ public class GrabHandler {
 
         GrabMountEvent grabMountEvent = new GrabMountEvent(physicsWorld, candidate.body(), player, bodyPart, false, grabPoint);
         InteractivityAPI.getInstance().getEventBus().publishEvent(grabMountEvent);
+
+        grabPoint = grabMountEvent.getGrabPoint();
 
         if (grabMountEvent.isCanceled()) {
             return null;

@@ -14,8 +14,12 @@ import net.minecraft.resources.ResourceLocation;
 import org.clwn.interactivemc.api.body.PlayerAvatarPart;
 import org.clwn.interactivemc.api.interaction.TriggerState;
 import org.clwn.interactivemc.core.InteractiveMC;
+import org.clwn.interactivemc.core.interaction.PlayerInteractionManager;
 import org.clwn.interactivemc.core.network.packet.BodyPartInteractionPacket;
+import org.clwn.interactivity.api.InteractivityAPI;
 import org.clwn.interactivity.api.network.PacketContext;
+import org.clwn.interactivity.api.physics.world.PhysicsWorld;
+import org.clwn.interactivity.api.physics.world.ServerPhysicsWorld;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -76,6 +80,12 @@ public class TriggerStatePacket extends BodyPartInteractionPacket {
     public void handle(@Nullable PacketContext context) {
         if (context == null) return;
 
-        // todo
+        PhysicsWorld physicsWorld = InteractivityAPI.getInstance().getPhysicsPipeline().getPhysicsWorld(context.player().level());
+
+        if (physicsWorld instanceof ServerPhysicsWorld serverPhysicsWorld) {
+            serverPhysicsWorld.execute(() ->
+                    PlayerInteractionManager.INSTANCE.updateTriggerState(serverPhysicsWorld, context.player(), getPlayerAvatarPart(), triggerState)
+            );
+        }
     }
 }

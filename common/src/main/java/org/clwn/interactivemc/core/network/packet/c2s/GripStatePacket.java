@@ -84,13 +84,8 @@ public class GripStatePacket extends BodyPartInteractionPacket {
         PhysicsWorld physicsWorld = InteractivityAPI.getInstance().getPhysicsPipeline().getPhysicsWorld(context.player().level());
 
         if (physicsWorld instanceof ServerPhysicsWorld serverPhysicsWorld) {
-            serverPhysicsWorld.execute(() -> {
-                        if (gripState == GripState.PRESS) {
-                            PlayerInteractionManager.attemptGrab(serverPhysicsWorld, context.player(), getPlayerAvatarPart());
-                        } else {
-                            PlayerInteractionManager.attemptRelease(serverPhysicsWorld, context.player(), getPlayerAvatarPart());
-                        }
-                    }
+            serverPhysicsWorld.execute(() ->
+                    PlayerInteractionManager.INSTANCE.updateGripState(serverPhysicsWorld, context.player(), getPlayerAvatarPart(), gripState)
             );
         }
     }

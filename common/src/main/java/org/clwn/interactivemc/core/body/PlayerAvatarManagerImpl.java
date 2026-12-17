@@ -45,7 +45,7 @@ public final class PlayerAvatarManagerImpl implements PlayerAvatarManager {
             this.cleanupBody(player, playerAvatar);
         }
 
-        PlayerInteractionManager.onPlayerCreate(player, playerAvatar);
+        PlayerInteractionManager.INSTANCE.onPlayerCreate(player, playerAvatar);
 
         return playerAvatar;
     }
@@ -62,7 +62,7 @@ public final class PlayerAvatarManagerImpl implements PlayerAvatarManager {
     }
 
     private void cleanupBody(Player player, PlayerAvatar<?> playerAvatar) {
-        PlayerInteractionManager.onPlayerRemove(player);
+        PlayerInteractionManager.INSTANCE.onPlayerRemove(player);
         playerAvatar.remove();
     }
 
