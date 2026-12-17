@@ -17,7 +17,7 @@ public interface InteractiveMCApi {
         return InteractiveMCApiImpl.INSTANCE;
     }
 
-    PlayerAvatarManager getPlayerBodyManager();
+    PlayerAvatarManager getPlayerAvatarManager();
 
     GrabManager getGrabManager();
 }

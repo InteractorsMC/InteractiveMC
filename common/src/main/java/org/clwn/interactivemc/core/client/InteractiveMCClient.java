@@ -8,10 +8,19 @@
 
 package org.clwn.interactivemc.core.client;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.player.Player;
+import org.clwn.interactivemc.api.vr.VRPose;
 import org.clwn.interactivemc.api.vr.VRProvider;
+import org.clwn.interactivemc.core.body.PlayerAvatarManagerImpl;
 import org.clwn.interactivemc.core.client.input.InputManager;
 import org.clwn.interactivemc.core.network.packet.c2s.FrameVRPosePacket;
 import org.clwn.interactivity.api.InteractivityAPI;
+import org.clwn.interactivity.api.client.InteractivityClientAPI;
+import org.clwn.interactivity.api.client.physics.world.ClientPhysicsWorld;
+import org.clwn.interactivity.api.client.physics.world.IntegratedPhysicsWorld;
+import org.clwn.interactivity.api.event.SubscribeEvent;
+import org.clwn.interactivity.api.physics.event.PhysicsTickEvent;
 import org.clwn.interactivity.core.client.event.lifecycle.ClientLevelLifecycleEvents;
 
 public class InteractiveMCClient {
@@ -20,13 +29,35 @@ public class InteractiveMCClient {
 
         ClientLevelLifecycleEvents.LEVEL_LOAD_EVENT.subscribe(event ->
                 VRProvider.CURRENT_VR_PROVIDER.getDataProvider().startPoseUpdate(
-                        vrPose -> InteractivityAPI.getInstance()
-                                    .getNetworkManager()
-                                .sendPacketToServer(new FrameVRPosePacket(new FilteredVRPose(vrPose))))
+                        vrPose -> {
+                            ClientPhysicsWorld physicsWorld = InteractivityClientAPI.getInstance().getClientPhysicsPipeline().getCurrentClientPhysicsWorld();
+
+                            // If physics world is integrated, we can query position on pre tick instead, in hope to make input more responsive.
+                            if (!(physicsWorld instanceof IntegratedPhysicsWorld)) {
+                                InteractivityAPI.getInstance()
+                                        .getNetworkManager()
+                                        .sendPacketToServer(new FrameVRPosePacket(new FilteredVRPose(vrPose)));
+                            }
+                        })
         );
 
         ClientLevelLifecycleEvents.LEVEL_UNLOAD_EVENT.subscribe(event ->
                 VRProvider.CURRENT_VR_PROVIDER.getDataProvider().stopPoseUpdate()
         );
+    }
+
+    @SubscribeEvent
+    public static void onPreTick(PhysicsTickEvent.PreTick event) {
+        // todo: make same for client predicted worlds once they are implemented
+        if (event.getPhysicsWorld() instanceof IntegratedPhysicsWorld integratedPhysicsWorld) {
+            Player player = Minecraft.getInstance().player;
+
+            VRPose vrPose = VRProvider.CURRENT_VR_PROVIDER.getDataProvider().getPlayerPose(player); // pls work as I expect
+
+            PlayerAvatarManagerImpl.INSTANCE.applyTrackingData(
+                    integratedPhysicsWorld.getServerLevel().getPlayerByUUID(player.getUUID()),
+                    vrPose
+            );
+        }
     }
 }

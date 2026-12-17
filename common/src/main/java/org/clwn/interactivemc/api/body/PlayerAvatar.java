@@ -11,7 +11,6 @@ package org.clwn.interactivemc.api.body;
 import org.clwn.interactivemc.api.vr.VRPose;
 import org.clwn.interactivity.api.physics.body.Body;
 
-// todo: rename to avatar
 public interface PlayerAvatar<T extends Body & PlayerAvatarBody> {
     T getBodyPart(PlayerAvatarPart bodyPart);
 

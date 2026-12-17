@@ -9,13 +9,13 @@ package org.clwn.interactivemc.core.network.packet.c2s;
 
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
-import org.clwn.interactivemc.api.InteractiveMCApi;
 import org.clwn.interactivemc.api.body.PlayerAvatarPart;
 import org.clwn.interactivemc.api.vr.VRBodyPartData;
 import org.clwn.interactivemc.api.vr.VRBodyPartDataImpl;
 import org.clwn.interactivemc.api.vr.VRPose;
 import org.clwn.interactivemc.api.vr.VRPoseImpl;
 import org.clwn.interactivemc.core.InteractiveMC;
+import org.clwn.interactivemc.core.body.PlayerAvatarManagerImpl;
 import org.clwn.interactivity.api.network.NetworkPacket;
 import org.clwn.interactivity.api.network.PacketContext;
 import org.clwn.interactivity.api.util.network.InteractivityCodecs;
@@ -99,6 +99,6 @@ public class FrameVRPosePacket implements NetworkPacket {
     public void handle(@Nullable PacketContext context) {
         if (context == null) return;
 
-        InteractiveMCApi.getInstance().getPlayerBodyManager().getPlayerBody(context.player()).applyTrackingData(this.pose);
+        PlayerAvatarManagerImpl.INSTANCE.applyTrackingData(context.player(), this.pose);
     }
 }

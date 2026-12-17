@@ -22,7 +22,7 @@ public final class InteractiveMCApiImpl implements InteractiveMCApi {
     }
 
     @Override
-    public PlayerAvatarManager getPlayerBodyManager() {
+    public PlayerAvatarManager getPlayerAvatarManager() {
         return PlayerAvatarManagerImpl.INSTANCE;
     }
 

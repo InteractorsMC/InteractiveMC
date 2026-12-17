@@ -13,6 +13,7 @@ import net.minecraft.world.entity.player.Player;
 import org.clwn.interactivemc.api.body.PlayerAvatar;
 import org.clwn.interactivemc.api.body.PlayerAvatarManager;
 import org.clwn.interactivemc.api.body.PlayerAvatarProvider;
+import org.clwn.interactivemc.api.vr.VRPose;
 import org.clwn.interactivemc.core.InteractiveMC;
 import org.clwn.interactivemc.core.interaction.PlayerInteractionManager;
 
@@ -53,6 +54,13 @@ public final class PlayerAvatarManagerImpl implements PlayerAvatarManager {
     @Override
     public PlayerAvatar<?> getPlayerBody(Player player) {
         return associatedBodies.get(player.getUUID());
+    }
+
+    public void applyTrackingData(Player player, VRPose vrPose) {
+        PlayerAvatar<?> playerAvatar = associatedBodies.get(player.getUUID());
+        if (playerAvatar != null) {
+            playerAvatar.applyTrackingData(vrPose);
+        }
     }
 
     @Override
