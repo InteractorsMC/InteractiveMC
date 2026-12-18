@@ -35,6 +35,9 @@ public interface VRDataProvider {
     // shared
     void init();
 
+    /**
+     * @return render pose for local player, any world-relative pose for others
+     */
     VRPose getPlayerPose(Player player);
 
     // client-only

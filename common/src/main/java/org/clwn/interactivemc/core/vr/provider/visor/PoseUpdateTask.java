@@ -13,8 +13,6 @@ import org.clwn.interactivemc.api.vr.VRPose;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.vmstudio.visor.api.VisorAPI;
-import org.vmstudio.visor.api.client.player.VRLocalPlayer;
-import org.vmstudio.visor.api.client.player.pose.PlayerPoseType;
 import org.vmstudio.visor.api.client.tasks.TaskType;
 import org.vmstudio.visor.api.client.tasks.VisorTask;
 import org.vmstudio.visor.api.common.addon.VisorAddon;
@@ -26,8 +24,7 @@ public class PoseUpdateTask extends VisorTask {
 
     @Override
     protected void onRun(@Nullable LocalPlayer player) {
-        VRLocalPlayer localPlayer = VisorAPI.client().getVRLocalPlayer();
-        VRPose vrPose = VisorConversions.toInteractivemcType(localPlayer.getPoseData(PlayerPoseType.RENDER), localPlayer.isLeftHanded(), localPlayer.getFullHeightScale());
+        VRPose vrPose = VisorDataProvider.getLocalPlayerRenderPose();
         VisorDataProvider.INSTANCE.vrPoseUpdateListener.accept(vrPose);
     }
 

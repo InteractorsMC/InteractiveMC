@@ -25,6 +25,8 @@ import org.clwn.interactivity.core.client.event.lifecycle.ClientLevelLifecycleEv
 
 public class InteractiveMCClient {
     public static void init() {
+        InteractivityAPI.getInstance().getEventBus().registerListener(InteractiveMCClient.class, false);
+
         InputManager.init();
 
         ClientLevelLifecycleEvents.LEVEL_LOAD_EVENT.subscribe(event ->
@@ -52,7 +54,7 @@ public class InteractiveMCClient {
         if (event.getPhysicsWorld() instanceof IntegratedPhysicsWorld integratedPhysicsWorld) {
             Player player = Minecraft.getInstance().player;
 
-            VRPose vrPose = VRProvider.CURRENT_VR_PROVIDER.getDataProvider().getPlayerPose(player); // pls work as I expect
+            VRPose vrPose = VRProvider.CURRENT_VR_PROVIDER.getDataProvider().getPlayerPose(player);
 
             PlayerAvatarManagerImpl.INSTANCE.applyTrackingData(
                     integratedPhysicsWorld.getServerLevel().getPlayerByUUID(player.getUUID()),

@@ -20,6 +20,8 @@ import org.clwn.interactivemc.api.vr.VRDataProvider;
 import org.clwn.interactivemc.api.vr.VRPose;
 import org.clwn.interactivity.api.util.math.Conversions;
 import org.vmstudio.visor.api.VisorAPI;
+import org.vmstudio.visor.api.client.player.VRLocalPlayer;
+import org.vmstudio.visor.api.client.player.pose.PlayerPoseType;
 import org.vmstudio.visor.api.common.player.VRPlayer;
 import org.vmstudio.visor.api.common.player.VisorPlayer;
 
@@ -32,8 +34,17 @@ public class VisorDataProvider implements VRDataProvider {
     GripStateUpdateListener gripStateUpdateListener;
     Consumer<VRPose> vrPoseUpdateListener;
 
+    public static VRPose getLocalPlayerRenderPose() {
+        VRLocalPlayer localPlayer = VisorAPI.client().getVRLocalPlayer();
+        return VisorConversions.toInteractivemcType(localPlayer.getPoseData(PlayerPoseType.RENDER), localPlayer.isLeftHanded(), localPlayer.getFullHeightScale());
+    }
+
     @Override
     public VRPose getPlayerPose(Player player) {
+        if (player.isLocalPlayer()) {
+            return getLocalPlayerRenderPose();
+        }
+
         VisorPlayer visorPlayer = VisorAPI.getVisorPlayer(player);
 
         if (!(visorPlayer instanceof VRPlayer vrPlayer)) {
