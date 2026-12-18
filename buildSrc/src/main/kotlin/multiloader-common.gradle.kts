@@ -114,8 +114,7 @@ tasks.named<ProcessResources>("processResources") {
         "neoforge_version_range" to commonMod.dep("neoforge.range"),
         "credits" to commonMod.credits,
         "java_version" to javaVersion,
-        "interactivity_version" to commonMod.dep("interactivity"),
-        "visor_version" to commonMod.dep("visor")
+        "interactivity_version" to commonMod.dep("interactivity")
     )
 
     filesMatching(listOf("pack.mcmeta", "fabric.mod.json", "META-INF/neoforge.mods.toml", "*.mixins.json")) {

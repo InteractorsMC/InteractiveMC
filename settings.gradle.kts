@@ -37,5 +37,4 @@ plugins {
 rootProject.name = "InteractiveMC"
 include("common")
 include("fabric")
-// todo: temporarily disabled, enable back once Interactivity is available for NeoForge
-// include("neoforge")
+include("neoforge")

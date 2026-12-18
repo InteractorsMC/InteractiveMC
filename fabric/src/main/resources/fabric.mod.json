@@ -36,8 +36,5 @@
     "java": ">=${java_version}",
     "fabric-api": "*",
     "interactivity": ">=${interactivity_version}"
-  },
-  "suggests": {
-    "visor": ">=${visor_version}"
   }
 }

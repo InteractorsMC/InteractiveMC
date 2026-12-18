@@ -8,10 +8,8 @@
 package org.clwn.interactivemc.api.interaction;
 
 import com.github.stephengold.joltjni.SixDofConstraint;
-import com.github.stephengold.joltjni.readonly.Vec3Arg;
 import net.minecraft.world.entity.player.Player;
 import org.clwn.interactivemc.api.body.PlayerAvatarPart;
-import org.clwn.interactivemc.api.body.PlayerBodyPart;
 import org.clwn.interactivity.api.physics.body.Body;
 import org.clwn.interactivity.api.physics.constraint.Constraint;
 import org.clwn.interactivity.api.physics.world.ServerPhysicsWorld;

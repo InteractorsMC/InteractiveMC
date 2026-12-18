@@ -36,7 +36,7 @@ neoForge {
 
 dependencies {
     // Dependencies
-    // todo: add Interactivity once it is available for NeoForge
+    implementation("org.clwn.interactivity:interactivity-${commonMod.dep("minecraft")}-neoforge:${commonMod.dep("interactivity")}")
     compileOnly("interactorsmc:jolt-jni:${commonMod.dep("jolt_jni")}@jar")
 
     val midnightlib = "eu.midnightdust:midnightlib:${commonMod.dep("midnightlib")}-neoforge"
@@ -44,5 +44,10 @@ dependencies {
     jarJar(midnightlib)
 
     // VR
-    runtimeOnly("com.illposed.osc:javaosc-core:0.9")
+    implementation(commonMod.modrinth("visor", "${commonMod.dep("visor")}-neoforge"))
+
+    val lwjglVersion = commonMod.dep("lwjgl")
+    "additionalRuntimeClasspath"("org.lwjgl:lwjgl-openxr:$lwjglVersion")
+    "additionalRuntimeClasspath"("org.lwjgl:lwjgl-openxr:$lwjglVersion:natives-linux")
+    "additionalRuntimeClasspath"("org.lwjgl:lwjgl-openxr:$lwjglVersion:natives-windows")
 }

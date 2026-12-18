@@ -11,8 +11,8 @@ import net.minecraft.server.level.ServerLevel;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
-import org.clwn.interactivemc.event.player.PlayerLifecycleEvents;
-import org.clwn.interactivemc.event.tick.ServerTickEvents;
+import org.clwn.interactivemc.core.event.player.PlayerLifecycleEvents;
+import org.clwn.interactivemc.core.event.tick.ServerTickEvents;
 
 /**
  * Forwards NeoForge events to the common event handlers.
@@ -20,11 +20,6 @@ import org.clwn.interactivemc.event.tick.ServerTickEvents;
  * @author timtaran
  */
 public class EventNotifierNeoforge {
-    @SubscribeEvent
-    public static void playerJoin(PlayerEvent.PlayerLoggedInEvent event) {
-        PlayerLifecycleEvents.spawnPlayer(event.getEntity());
-    }
-
     @SubscribeEvent
     public static void playerRespawn(PlayerEvent.PlayerRespawnEvent event) {
         PlayerLifecycleEvents.spawnPlayer(event.getEntity());

@@ -10,7 +10,7 @@ package org.clwn.interactivemc.neoforge.util.platform;
 import net.neoforged.fml.ModList;
 import net.neoforged.fml.loading.FMLLoader;
 import net.neoforged.fml.loading.LoadingModList;
-import org.clwn.interactivemc.util.platform.services.IPlatformHelper;
+import org.clwn.interactivemc.core.util.platform.services.IPlatformHelper;
 
 public class NeoForgePlatformHelper implements IPlatformHelper {
     @Override
