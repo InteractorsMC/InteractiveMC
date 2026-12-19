@@ -45,9 +45,4 @@ dependencies {
 
     // VR
     implementation(commonMod.modrinth("visor", "${commonMod.dep("visor")}-neoforge"))
-
-    val lwjglVersion = commonMod.dep("lwjgl")
-    "additionalRuntimeClasspath"("org.lwjgl:lwjgl-openxr:$lwjglVersion")
-    "additionalRuntimeClasspath"("org.lwjgl:lwjgl-openxr:$lwjglVersion:natives-linux")
-    "additionalRuntimeClasspath"("org.lwjgl:lwjgl-openxr:$lwjglVersion:natives-windows")
 }

@@ -15,6 +15,7 @@ import com.github.stephengold.joltjni.operator.Op;
 import com.github.stephengold.joltjni.readonly.ConstCollisionGroup;
 import com.github.stephengold.joltjni.readonly.RVec3Arg;
 import lombok.Getter;
+import lombok.Setter;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.world.entity.player.Player;
 import org.clwn.interactivemc.api.body.PlayerAvatarBody;
@@ -41,6 +42,7 @@ public class DefaultPlayerAvatarBody extends Body implements PlayerAvatarBody {
     private static final class CollisionFilter {
         static final GroupFilterTable TABLE = createTable();
 
+        // todo: use body pair ignore
         private static GroupFilterTable createTable() {
             GroupFilterTable table = new GroupFilterTable(PlayerAvatarPart.values().length);
             // Only the parts connected with a joint go through each other
@@ -92,7 +94,11 @@ public class DefaultPlayerAvatarBody extends Body implements PlayerAvatarBody {
     @Getter
     private volatile float scale;
 
+    @Getter
     private volatile VRBodyPartData trackingTarget;
+
+    @Setter
+    private volatile @Nullable Runnable ikSolver;
 
     public DefaultPlayerAvatarBody(BodyType<? extends Body> type, PhysicsWorld physicsWorld, UUID uuid) {
         super(type, physicsWorld, uuid);
@@ -161,26 +167,44 @@ public class DefaultPlayerAvatarBody extends Body implements PlayerAvatarBody {
         this.trackingTarget = trackingTarget;
     }
 
-    @SubscribeEvent
-    public void onPrePhysicsTick(PhysicsTickEvent.PreTick event) {
-        VRBodyPartData target = this.trackingTarget;
-        if (target == null || !(event.getPhysicsWorld() instanceof ServerPhysicsWorld world)) {
-            return;
-        }
-
+    public RVec3Arg getTargetBodyPosition(VRBodyPartData target) {
         RVec3Arg targetBodyPosition = Op.plus(target.getPosition(), Op.star(target.getRotation(), trackingOffset));
 
         // todo: this is some crazy bs that I will work on after testing
         if (avatarPart == PlayerAvatarPart.HEAD) {
             targetBodyPosition = Op.plus(targetBodyPosition, new Vec3(0f, 0.15f, 0f));
         }
+        return targetBodyPosition;
+    }
+
+    @SubscribeEvent
+    public void onPrePhysicsTick(PhysicsTickEvent.PreTick event) {
+        VRBodyPartData target = this.trackingTarget;
+        if (!(event.getPhysicsWorld() instanceof ServerPhysicsWorld world)) {
+            return;
+        }
+
+        applyTrackingData(world, event.getDeltaTime());
+
+        Runnable ikSolver = this.ikSolver;
+        if (ikSolver != null) {
+            ikSolver.run();
+        }
+    }
+
+    private void applyTrackingData(ServerPhysicsWorld physicsWorld, float deltaTime) {
+        VRBodyPartData target = this.trackingTarget;
+
+        if (target == null) {
+            return;
+        }
 
         // Works on dynamic bodies too: sets velocities that reach the target in deltaTime
-        world.getJoltBridge().getBodyInterface().moveKinematic(
-                world.getBodyManager().getJoltBodyId(this),
-                targetBodyPosition,
+        physicsWorld.getJoltBridge().getBodyInterface().moveKinematic(
+                physicsWorld.getBodyManager().getJoltBodyId(this),
+                getTargetBodyPosition(target),
                 target.getRotation(),
-                event.getDeltaTime()
+                deltaTime
         );
     }
 

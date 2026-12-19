@@ -86,8 +86,10 @@ final class PlayerMesh {
         parts.put(PlayerAvatarPart.HEAD, new Part(whole(new Vector3f(0, 28, 0), model.head, model.hat), new Vector3f(), NO_ROTATION, List.of()));
         parts.put(PlayerAvatarPart.WAIST, new Part(whole(new Vector3f(0, 18, 0), model.body, model.jacket), new Vector3f(), NO_ROTATION, List.of()));
 
-        arm(parts, PlayerAvatarPart.RIGHT_SHOULDER, PlayerAvatarPart.RIGHT_FOREARM, PlayerAvatarPart.RIGHT_WRIST, 6, model.rightArm, model.rightSleeve);
-        arm(parts, PlayerAvatarPart.LEFT_SHOULDER, PlayerAvatarPart.LEFT_FOREARM, PlayerAvatarPart.LEFT_WRIST, -6, model.leftArm, model.leftSleeve);
+        // Vanilla hangs the slim arms half a pixel lower, so they are cut half a pixel lower too
+        float armTop = slim ? 23.5f : 24f;
+        arm(parts, PlayerAvatarPart.RIGHT_SHOULDER, PlayerAvatarPart.RIGHT_FOREARM, PlayerAvatarPart.RIGHT_WRIST, 6, armTop, model.rightArm, model.rightSleeve);
+        arm(parts, PlayerAvatarPart.LEFT_SHOULDER, PlayerAvatarPart.LEFT_FOREARM, PlayerAvatarPart.LEFT_WRIST, -6, armTop, model.leftArm, model.leftSleeve);
         leg(parts, PlayerAvatarPart.RIGHT_HIP, PlayerAvatarPart.RIGHT_SHIN, 2, model.rightLeg, model.rightPants);
         leg(parts, PlayerAvatarPart.LEFT_HIP, PlayerAvatarPart.LEFT_SHIN, -2, model.leftLeg, model.leftPants);
 
@@ -95,11 +97,13 @@ final class PlayerMesh {
     }
 
     /**
-     * The arm goes down 12 pixels from the top of the shoulder: 4.5 for the upper arm, 4.5 for the forearm and 3 for the hand.
+     * The arm goes down 12 pixels from its top: 4.5 for the upper arm, 4.5 for the forearm and 3 for the hand.
+     *
+     * @param top the height of the top of the arm in the model
      */
-    private static void arm(Map<PlayerAvatarPart, Part> parts, PlayerAvatarPart upper, PlayerAvatarPart forearm, PlayerAvatarPart hand, float x, ModelPart... modelParts) {
-        Vector3f elbow = new Vector3f(x, 19.5f, 0);
-        Vector3f wrist = new Vector3f(x, 15, 0);
+    private static void arm(Map<PlayerAvatarPart, Part> parts, PlayerAvatarPart upper, PlayerAvatarPart forearm, PlayerAvatarPart hand, float x, float top, ModelPart... modelParts) {
+        Vector3f elbow = new Vector3f(x, top - 4.5f, 0);
+        Vector3f wrist = new Vector3f(x, top - 9, 0);
 
         List<Joint> upperJoints = List.of(new Joint(forearm, 0));
         List<Joint> forearmJoints = List.of(new Joint(upper, 0), new Joint(hand, wrist.y - elbow.y));

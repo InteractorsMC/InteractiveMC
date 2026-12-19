@@ -22,6 +22,7 @@ import org.clwn.interactivity.api.client.physics.world.IntegratedPhysicsWorld;
 import org.clwn.interactivity.api.event.SubscribeEvent;
 import org.clwn.interactivity.api.physics.event.PhysicsTickEvent;
 import org.clwn.interactivity.core.client.event.lifecycle.ClientLevelLifecycleEvents;
+import org.vmstudio.visor.api.VisorAPI;
 
 public class InteractiveMCClient {
     public static void init() {
@@ -51,7 +52,7 @@ public class InteractiveMCClient {
     @SubscribeEvent
     public static void onPreTick(PhysicsTickEvent.PreTick event) {
         // todo: make same for client predicted worlds once they are implemented
-        if (event.getPhysicsWorld() instanceof IntegratedPhysicsWorld integratedPhysicsWorld) {
+        if (event.getPhysicsWorld() instanceof IntegratedPhysicsWorld integratedPhysicsWorld && VisorAPI.clientState().stateMode().isActive()) {
             Player player = Minecraft.getInstance().player;
 
             VRPose vrPose = VRProvider.CURRENT_VR_PROVIDER.getDataProvider().getPlayerPose(player);

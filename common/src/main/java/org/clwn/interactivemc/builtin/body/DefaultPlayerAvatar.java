@@ -8,10 +8,7 @@
 
 package org.clwn.interactivemc.builtin.body;
 
-import com.github.stephengold.joltjni.MotorSettings;
-import com.github.stephengold.joltjni.Quat;
-import com.github.stephengold.joltjni.RVec3;
-import com.github.stephengold.joltjni.Vec3;
+import com.github.stephengold.joltjni.*;
 import com.github.stephengold.joltjni.enumerate.EAxis;
 import com.github.stephengold.joltjni.enumerate.EConstraintSpace;
 import com.github.stephengold.joltjni.enumerate.EMotorState;
@@ -30,11 +27,15 @@ import org.clwn.interactivemc.core.util.PlayerMath;
 import org.clwn.interactivity.api.InteractivityAPI;
 import org.clwn.interactivity.api.physics.body.Body;
 import org.clwn.interactivity.api.physics.body.RemovalReason;
+import org.clwn.interactivity.api.physics.constraint.Constraint;
 import org.clwn.interactivity.api.physics.constraint.ConstraintType;
 import org.clwn.interactivity.api.physics.world.ServerPhysicsWorld;
 import org.clwn.interactivity.api.util.math.Conversions;
+import org.jetbrains.annotations.Nullable;
+import org.joml.Vector3f;
 
 import java.util.EnumMap;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
@@ -58,6 +59,9 @@ public class DefaultPlayerAvatar implements PlayerAvatar<DefaultPlayerAvatarBody
     private static final float SHOULDER_FRICTION = 10f;
     private static final float ELBOW_FRICTION = 8f;
     private static final float WRIST_FRICTION = 3f;
+
+    private static final float ELBOW_MIN_BEND = (float) (-Math.PI / 2);
+    private static final float ELBOW_MAX_BEND = 0.96f;
 
     private static final AtomicInteger NEXT_COLLISION_GROUP = new AtomicInteger();
 
@@ -119,32 +123,47 @@ public class DefaultPlayerAvatar implements PlayerAvatar<DefaultPlayerAvatarBody
         Vec3 forward = new Vec3(0f, 0f, -1f);
         Vec3 right = new Vec3(1f, 0f, 0f);
 
-        float quarterTurn = (float) (Math.PI / 2);
-
         // The swing range of a shoulder is centered 30 degrees forward of straight out to the side
         float shoulderCos = (float) Math.cos(Math.PI / 6);
         float shoulderSin = (float) Math.sin(Math.PI / 6);
-        float shoulderCone = 2f;
 
         createSwingTwistJoint(waist, head, origin, scale, pixels(0, 24, 0), up, up, right, 1f, 0.75f, 1.4f, 0f);
 
         // The shoulder joint is a pixel under the top of the arm, so that the upper arm keeps most of its length
-        createShoulderJoint(waist, rightShoulder, origin, scale, pixels(5, 23, 0), new Vec3(shoulderCos, 0f, -shoulderSin), down, new Vec3(shoulderSin, 0f, shoulderCos));
-        createElbowJoint(rightShoulder, rightForearm, origin, scale, pixels(6, 19.5f, 0), forward, right);
+        ArmIk.MotorJoint rightShoulderJoint = createShoulderJoint(waist, rightShoulder, origin, scale, pixels(5, 23, 0), new Vec3(shoulderCos, 0f, -shoulderSin), down, new Vec3(shoulderSin, 0f, shoulderCos));
+        ArmIk.MotorJoint rightElbowJoint = createElbowJoint(rightShoulder, rightForearm, origin, scale, pixels(6, 19.5f, 0), forward, right);
         createWristJoint(rightForearm, rightWrist, origin, scale, pixels(6, 19.5f, -4.5f), forward, right, true);
         // Positive twist turns the front of the leg to +X, positive swing around Y lifts it forward, positive swing around Z moves it to +X
-        createSixDofJoint(waist, rightHip, origin, scale, pixels(2, 12, 0), down, right, -0.7f, 0.8f, -0.45f, 2.1f, -0.5f, 0.8f, 0f);
+        createSixDofJoint(waist, rightHip, origin, scale, pixels(2, 12, 0), down, right, -0.7f, 0.8f, -0.45f, 2.1f, -0.5f, 0.8f, 0f, null);
         createKneeJoint(rightHip, rightShin, origin, scale, pixels(2, 6, 0));
 
-        createShoulderJoint(waist, leftShoulder, origin, scale, pixels(-5, 23, 0), new Vec3(-shoulderCos, 0f, -shoulderSin), down, new Vec3(shoulderSin, 0f, -shoulderCos));
-        createElbowJoint(leftShoulder, leftForearm, origin, scale, pixels(-6, 19.5f, 0), forward, right);
+        ArmIk.MotorJoint leftShoulderJoint = createShoulderJoint(waist, leftShoulder, origin, scale, pixels(-5, 23, 0), new Vec3(-shoulderCos, 0f, -shoulderSin), down, new Vec3(shoulderSin, 0f, -shoulderCos));
+        ArmIk.MotorJoint leftElbowJoint = createElbowJoint(leftShoulder, leftForearm, origin, scale, pixels(-6, 19.5f, 0), forward, right);
         createWristJoint(leftForearm, leftWrist, origin, scale, pixels(-6, 19.5f, -4.5f), forward, right, false);
-        createSixDofJoint(waist, leftHip, origin, scale, pixels(-2, 12, 0), down, right, -0.8f, 0.7f, -0.45f, 2.1f, -0.8f, 0.5f, 0f);
+        createSixDofJoint(waist, leftHip, origin, scale, pixels(-2, 12, 0), down, right, -0.8f, 0.7f, -0.45f, 2.1f, -0.8f, 0.5f, 0f, null);
         createKneeJoint(leftHip, leftShin, origin, scale, pixels(-2, 6, 0));
+
+        ArmIk armIk = new ArmIk(waist, List.of(
+                new ArmIk.Arm(
+                        1, rightShoulder, rightWrist, rightShoulderJoint, rightElbowJoint,
+                        restPoint(scale, 5, 23, 0), restPoint(scale, 6, 19.5f, 0), restPoint(scale, 6, 19.5f, -4.5f),
+                        restPoint(scale, 6, 21.75f, 0), restPoint(scale, 6, 19.5f, -6), ELBOW_MIN_BEND, ELBOW_MAX_BEND
+                ),
+                new ArmIk.Arm(
+                        -1, leftShoulder, leftWrist, leftShoulderJoint, leftElbowJoint,
+                        restPoint(scale, -5, 23, 0), restPoint(scale, -6, 19.5f, 0), restPoint(scale, -6, 19.5f, -4.5f),
+                        restPoint(scale, -6, 21.75f, 0), restPoint(scale, -6, 19.5f, -6), ELBOW_MIN_BEND, ELBOW_MAX_BEND
+                )
+        ));
+        waist.setIkSolver(armIk::solve);
     }
 
     private static Vec3 pixels(float x, float y, float z) {
         return new Vec3(x * PIXEL, y * PIXEL, z * PIXEL);
+    }
+
+    private static Vector3f restPoint(float scale, float x, float y, float z) {
+        return new Vector3f(x, y, z).mul(PIXEL * scale);
     }
 
     private DefaultPlayerAvatarBody createBodyPart(
@@ -166,11 +185,14 @@ public class DefaultPlayerAvatar implements PlayerAvatar<DefaultPlayerAvatarBody
         return body;
     }
 
-    private void createShoulderJoint(Body waist, Body shoulder, RVec3Arg origin, float scale, Vec3Arg pivot, Vec3Arg coneAxis, Vec3Arg armAxis, Vec3Arg planeAxis) {
+    private ArmIk.MotorJoint createShoulderJoint(Body waist, Body shoulder, RVec3Arg origin, float scale, Vec3Arg pivot, Vec3Arg coneAxis, Vec3Arg armAxis, Vec3Arg planeAxis) {
         RVec3 position = Op.plus(origin, Op.star(scale, pivot));
         float px = PIXEL * scale;
+        ArmIk.MotorJoint motorJoint = new ArmIk.MotorJoint(
+                Conversions.toJoml(coneAxis), Conversions.toJoml(planeAxis), Conversions.toJoml(armAxis), Conversions.toJoml(planeAxis)
+        );
 
-        world.getConstraintManager().createConstraint(waist, shoulder, ConstraintType.SIX_DOF, settings -> {
+        Constraint<SixDofConstraint> constraint = world.getConstraintManager().createConstraint(waist, shoulder, ConstraintType.SIX_DOF, settings -> {
             settings.setSpace(EConstraintSpace.WorldSpace);
             settings.setPosition1(position);
             settings.setPosition2(position);
@@ -182,7 +204,8 @@ public class DefaultPlayerAvatar implements PlayerAvatar<DefaultPlayerAvatarBody
             settings.setLimitedAxis(EAxis.TranslationX, -0.2f * px, 0.2f * px);
             settings.setLimitedAxis(EAxis.TranslationY, -0.5f * px, -0.5f * px);
             settings.setLimitedAxis(EAxis.TranslationZ, -3f * px, 0.5f * px);
-            settings.setLimitedAxis(EAxis.RotationX, -(float) (Math.PI / 2), (float) (Math.PI / 2));
+            // The arm turns with the hand (see ArmIk), which needs more than a quarter turn when the hand is rolled inwards
+            settings.setLimitedAxis(EAxis.RotationX, -2.4f, 2.4f);
             settings.setLimitedAxis(EAxis.RotationY, -2f, 2f);
             settings.setLimitedAxis(EAxis.RotationZ, -2f, 2f);
             for (EAxis axis : new EAxis[]{EAxis.TranslationX, EAxis.TranslationY, EAxis.TranslationZ}) {
@@ -193,12 +216,16 @@ public class DefaultPlayerAvatar implements PlayerAvatar<DefaultPlayerAvatarBody
             for (EAxis axis : new EAxis[]{EAxis.RotationX, EAxis.RotationY, EAxis.RotationZ}) {
                 settings.setMaxFriction(axis, SHOULDER_FRICTION * scale);
             }
-        }, constraint -> {
+            ArmIk.configureMotors(settings, scale);
+        }, joltConstraint -> {
             // The target position is zero, where the joint was created
-            constraint.setMotorState(EAxis.TranslationX, EMotorState.Position);
-            constraint.setMotorState(EAxis.TranslationY, EMotorState.Position);
-            constraint.setMotorState(EAxis.TranslationZ, EMotorState.Position);
+            joltConstraint.setMotorState(EAxis.TranslationX, EMotorState.Position);
+            joltConstraint.setMotorState(EAxis.TranslationY, EMotorState.Position);
+            joltConstraint.setMotorState(EAxis.TranslationZ, EMotorState.Position);
+            motorJoint.activate(joltConstraint);
         });
+        motorJoint.setConstraint(constraint);
+        return motorJoint;
     }
 
     /**
@@ -232,9 +259,12 @@ public class DefaultPlayerAvatar implements PlayerAvatar<DefaultPlayerAvatarBody
      * A real elbow only bends and lets the forearm roll, so a forearm going to the side turns the upper arm with it.
      * The forearm points forward when this joint is created, which is the middle of the range.
      */
-    private void createElbowJoint(Body shoulder, Body forearm, RVec3Arg origin, float scale, Vec3Arg pivot, Vec3Arg forearmAxis, Vec3Arg bendAxis) {
-        // From a straight arm (-90 degrees) to 55 degrees above the forearm pointing forward
-        createSixDofJoint(shoulder, forearm, origin, scale, pivot, forearmAxis, bendAxis, -1.4f, 1.4f, (float) (-Math.PI / 2), 0.96f, -0.09f, 0.09f, ELBOW_FRICTION);
+    private ArmIk.MotorJoint createElbowJoint(Body shoulder, Body forearm, RVec3Arg origin, float scale, Vec3Arg pivot, Vec3Arg forearmAxis, Vec3Arg bendAxis) {
+        ArmIk.MotorJoint motorJoint = new ArmIk.MotorJoint(
+                Conversions.toJoml(forearmAxis), Conversions.toJoml(bendAxis), Conversions.toJoml(forearmAxis), Conversions.toJoml(bendAxis)
+        );
+        createSixDofJoint(shoulder, forearm, origin, scale, pivot, forearmAxis, bendAxis, -1.4f, 1.4f, ELBOW_MIN_BEND, ELBOW_MAX_BEND, -0.09f, 0.09f, ELBOW_FRICTION, motorJoint);
+        return motorJoint;
     }
 
     /**
@@ -247,7 +277,7 @@ public class DefaultPlayerAvatar implements PlayerAvatar<DefaultPlayerAvatarBody
         float minBend = rightHand ? -1.4f : -1.2f;
         float maxBend = rightHand ? 1.2f : 1.4f;
         // 35 degrees towards the little finger and 20 towards the thumb, which is up
-        createSixDofJoint(forearm, wrist, origin, scale, pivot, handAxis, sideAxis, -0.2f, 0.2f, -0.6f, 0.35f, minBend, maxBend, WRIST_FRICTION);
+        createSixDofJoint(forearm, wrist, origin, scale, pivot, handAxis, sideAxis, -0.2f, 0.2f, -0.6f, 0.35f, minBend, maxBend, WRIST_FRICTION, null);
     }
 
     /**
@@ -258,11 +288,12 @@ public class DefaultPlayerAvatar implements PlayerAvatar<DefaultPlayerAvatarBody
     private void createSixDofJoint(
             Body parent, Body child, RVec3Arg origin, float scale,
             Vec3Arg pivot, Vec3Arg axisX, Vec3Arg axisY,
-            float minTwist, float maxTwist, float minSwingY, float maxSwingY, float minSwingZ, float maxSwingZ, float friction
+            float minTwist, float maxTwist, float minSwingY, float maxSwingY, float minSwingZ, float maxSwingZ, float friction,
+            @Nullable ArmIk.MotorJoint motorJoint
     ) {
         RVec3 position = Op.plus(origin, Op.star(scale, pivot));
 
-        world.getConstraintManager().createConstraint(parent, child, ConstraintType.SIX_DOF, settings -> {
+        Constraint<SixDofConstraint> constraint = world.getConstraintManager().createConstraint(parent, child, ConstraintType.SIX_DOF, settings -> {
             settings.setSpace(EConstraintSpace.WorldSpace);
             settings.setPosition1(position);
             settings.setPosition2(position);
@@ -280,7 +311,17 @@ public class DefaultPlayerAvatar implements PlayerAvatar<DefaultPlayerAvatarBody
             settings.setMaxFriction(EAxis.RotationX, friction * scale);
             settings.setMaxFriction(EAxis.RotationY, friction * scale);
             settings.setMaxFriction(EAxis.RotationZ, friction * scale);
+            if (motorJoint != null) {
+                ArmIk.configureMotors(settings, scale);
+            }
+        }, joltConstraint -> {
+            if (motorJoint != null) {
+                motorJoint.activate(joltConstraint);
+            }
         });
+        if (motorJoint != null) {
+            motorJoint.setConstraint(constraint);
+        }
     }
 
     private void createKneeJoint(Body hip, Body shin, RVec3Arg origin, float scale, Vec3Arg pivot) {
@@ -321,11 +362,10 @@ public class DefaultPlayerAvatar implements PlayerAvatar<DefaultPlayerAvatarBody
                         VRBodyPartData headData = vrPose.getBodyPartData(PlayerAvatarPart.HEAD); // todo: should be waist if present
                         Quat targetRotation = PlayerMath.getForwardHeadRotation(headData.getRotation());
 
+                        Vec3 foot = Op.star(playerScale, pixels(bodyPart == PlayerAvatarPart.RIGHT_SHIN ? 2f : -2f, 0f, 0f));
+
                         bodyPartData = new VRBodyPartDataImpl(
-                                Op.plus(
-                                        vrPose.getOrigin(),
-                                        Op.star(targetRotation, new Vec3(bodyPart == PlayerAvatarPart.RIGHT_SHIN ? 0.2f : -0.2f, 0f, 0f))
-                                ),
+                                Op.plus(vrPose.getOrigin(), Op.star(targetRotation, foot)),
                                 targetRotation,
                                 headData.getDirection()
                         );
