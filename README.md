@@ -11,7 +11,6 @@
   <a href="https://fabricmc.net/"><img src="assets/fabric_badge.png" alt="Available on Fabric"></a>
   <a href="https://neoforged.net/"><img src="assets/neoforge_badge.png" alt="Available on NeoForge"></a>
   <br>
-  <br>
   <a href="https://github.com/InteractorsMC/Interactivity"><img src="assets/interactivity_badge.png" alt="Requires Interactivity"></a>
   <a href="https://modrinth.com/mod/visor"><img src="assets/visor_badge.png" alt="Supports Visor"></a>
 </div>
