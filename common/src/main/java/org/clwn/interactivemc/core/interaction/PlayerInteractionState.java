@@ -27,20 +27,20 @@ import java.util.Map;
 public class PlayerInteractionState {
     private final PlayerAvatar<?> playerAvatar;
 
-    private final Map<PlayerAvatarPart, BodyPartData> bodyPartData = new EnumMap<>(PlayerAvatarPart.class);
+    private final Map<PlayerAvatarPart, AvatarPartData> bodyPartData = new EnumMap<>(PlayerAvatarPart.class);
 
     public PlayerInteractionState(PlayerAvatar<?> playerAvatar) {
         this.playerAvatar = playerAvatar;
 
         for (PlayerAvatarPart bodyPart : PlayerAvatarPart.values()) {
-            bodyPartData.put(bodyPart, new BodyPartData(TriggerState.RELEASE, null, null, null, false));
+            bodyPartData.put(bodyPart, new AvatarPartData(TriggerState.RELEASE, null, null, null, false, false));
         }
     }
 
     @Getter
     @Setter
     @AllArgsConstructor
-    public static class BodyPartData {
+    public static class AvatarPartData {
         private TriggerState triggerState;
 
         /**
@@ -53,10 +53,13 @@ public class PlayerInteractionState {
 
         /**
          * Constraint between grabbed body and player body.
-         * {@code null} if remote pull and not mounted.
+         * Disabled if remote pull and not mounted.
          */
         @Setter
         private @Nullable Constraint<SixDofConstraint> constraint;
+
+        @Setter
+        private boolean attached;
 
         /**
          * If body should pull to player.

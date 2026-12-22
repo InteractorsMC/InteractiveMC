@@ -29,6 +29,7 @@ import org.clwn.interactivity.api.physics.body.Body;
 import org.clwn.interactivity.api.physics.constraint.Constraint;
 import org.clwn.interactivity.api.physics.event.PhysicsTickEvent;
 import org.clwn.interactivity.api.physics.world.ServerPhysicsWorld;
+import org.clwn.interactivity.api.physics.world.SimulatedPhysicsWorld;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Map;
@@ -55,8 +56,8 @@ public class PlayerInteractionManager implements GrabManager {
             return;
         }
 
-        PlayerInteractionState.BodyPartData bodyPartData = playerState.getBodyPartData().get(bodyPart);
-        if (bodyPartData.getGrabbedBody() != null) {
+        PlayerInteractionState.AvatarPartData avatarPartData = playerState.getBodyPartData().get(bodyPart);
+        if (avatarPartData.getGrabbedBody() != null) {
             return;
         }
 
@@ -66,8 +67,9 @@ public class PlayerInteractionManager implements GrabManager {
             return;
         }
 
-        bodyPartData.setGrabbedBody(grabResult.grabbedBody());
-        bodyPartData.setConstraint(grabResult.grabConstraint());
+        avatarPartData.setGrabbedBody(grabResult.grabbedBody());
+        avatarPartData.setConstraint(grabResult.grabConstraint());
+        avatarPartData.setAttached(grabResult.isAttached());
 
         if (player instanceof ServerPlayer serverPlayer) {
             InteractivityAPI.getInstance().getNetworkManager().sendPacketToPlayer(
@@ -87,15 +89,15 @@ public class PlayerInteractionManager implements GrabManager {
             return;
         }
 
-        PlayerInteractionState.BodyPartData bodyPartData = playerState.getBodyPartData().get(bodyPart);
-        if (bodyPartData.getGrabbedBody() == null) {
+        PlayerInteractionState.AvatarPartData avatarPartData = playerState.getBodyPartData().get(bodyPart);
+        if (avatarPartData.getGrabbedBody() == null) {
             return;
         }
 
-        boolean wasAttached = bodyPartData.getConstraint() != null;
+        boolean wasAttached = avatarPartData.getConstraint() != null;
 
         if (wasAttached) {
-            GrabReleaseEvent grabReleaseEvent = new GrabReleaseEvent(physicsWorld, bodyPartData.getGrabbedBody(), player, bodyPart);
+            GrabReleaseEvent grabReleaseEvent = new GrabReleaseEvent(physicsWorld, avatarPartData.getGrabbedBody(), player, bodyPart);
             InteractivityAPI.getInstance().getEventBus().publishEvent(grabReleaseEvent);
 
             if (grabReleaseEvent.isCanceled()) {
@@ -105,7 +107,7 @@ public class PlayerInteractionManager implements GrabManager {
             GrabHandler.attemptRelease(physicsWorld, playerState, bodyPart);
         }
 
-        bodyPartData.resetGrab();
+        avatarPartData.resetGrab();
 
         if (player instanceof ServerPlayer serverPlayer) {
             InteractivityAPI.getInstance().getNetworkManager().sendPacketToPlayer(
@@ -164,20 +166,53 @@ public class PlayerInteractionManager implements GrabManager {
             return;
         }
 
-        PlayerInteractionState.BodyPartData bodyPartData = playerState.getBodyPartData().get(bodyPart);
-        bodyPartData.setTriggerState(triggerState);
+        PlayerInteractionState.AvatarPartData avatarPartData = playerState.getBodyPartData().get(bodyPart);
+        avatarPartData.setTriggerState(triggerState);
 
-        if (bodyPartData.getGrabbedBody() == null || bodyPartData.getConstraint() == null) {
+        if (avatarPartData.getGrabbedBody() == null || avatarPartData.getConstraint() == null) {
             return;
         }
 
-        TriggerStateHandler.onTriggerState(physicsWorld, player, bodyPart, bodyPartData.getGrabbedBody(), triggerState);
+        TriggerStateHandler.onTriggerState(physicsWorld, player, bodyPart, avatarPartData.getGrabbedBody(), triggerState);
     }
 
+    @SubscribeEvent
+    public static void onPrePhysicsTick(PhysicsTickEvent.PreTick event) {
+        if (!(event.getPhysicsWorld() instanceof ServerPhysicsWorld physicsWorld)) {
+            return;
+        }
 
+        INSTANCE.playerStates.forEach((player, playerState) -> playerState.getBodyPartData().forEach((avatarPart, avatarPartData) -> {
+            if (avatarPartData.isRetracting()) {
+                if (!PullHandler.pullPlayerGrab(physicsWorld, playerState, avatarPart)) {
+                    INSTANCE.attemptRelease(physicsWorld, player, avatarPart);
+                }
+            }
+        }));
+    }
 
     @SubscribeEvent
-    public static void onPhysicsTick(PhysicsTickEvent.PreTick event) {
-        PullHandler.pullPlayerPreTick();
+    public static void onPhysicsTick(PhysicsTickEvent.PostTick event) {
+        if (!(event.getPhysicsWorld() instanceof SimulatedPhysicsWorld physicsWorld)) {
+            return;
+        }
+
+        INSTANCE.playerStates.forEach((player, playerState) -> playerState.getBodyPartData().forEach((bodyPart, avatarPartData) -> {
+            if (avatarPartData.getGrabbedBody() == null || avatarPartData.isAttached()) {
+                return;
+            }
+
+            if (avatarPartData.isRetracting()) {
+                if (GrabHandler.attachIfWithinReach(physicsWorld, player, playerState, bodyPart)) {
+                    avatarPartData.setRetracting(false);
+                    avatarPartData.setAttached(true);
+                }
+            } else {
+                // todo: start retracting on velocity threshold
+                if (PullHandler.shouldPull(physicsWorld, player, playerState, bodyPart)) {
+                    avatarPartData.setRetracting(true);
+                }
+            }
+        }));
     }
 }

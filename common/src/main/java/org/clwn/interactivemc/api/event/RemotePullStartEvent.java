@@ -12,29 +12,19 @@ import lombok.Getter;
 import lombok.Setter;
 import net.minecraft.world.entity.player.Player;
 import org.clwn.interactivemc.api.body.PlayerAvatarPart;
-import org.clwn.interactivemc.api.interaction.GrabPoint;
 import org.clwn.interactivity.api.event.CustomEvent;
 import org.clwn.interactivity.api.physics.body.Body;
 import org.clwn.interactivity.api.physics.world.PhysicsWorld;
 
 /**
- * Called before mounting grabbed body to body part.
+ * Called before starting remote pull of a body to the player.
  */
-public class GrabMountEvent extends BodyPartEvent implements CustomEvent {
+public class RemotePullStartEvent extends BodyPartEvent implements CustomEvent {
     @Getter
     @Setter
     protected boolean canceled;
 
-    @Getter
-    @Setter
-    private GrabPoint grabPoint;
-
-    @Getter
-    private final boolean remote;
-
-    public GrabMountEvent(PhysicsWorld physicsWorld, Body body, Player player, PlayerAvatarPart bodyPart, boolean remote, GrabPoint grabPoint) {
+    public RemotePullStartEvent(PhysicsWorld physicsWorld, Body body, Player player, PlayerAvatarPart bodyPart) {
         super(physicsWorld, body, player, bodyPart);
-        this.remote = remote;
-        this.grabPoint = grabPoint;
     }
 }
