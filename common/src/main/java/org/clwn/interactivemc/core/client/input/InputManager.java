@@ -50,12 +50,21 @@ public class InputManager {
                             return false;
                         }
 
-                        return !GrabHandler.findInstantGrabCandidates(
+                        if (GrabHandler.findInstantGrabCandidates(
                                 physicsWorld,
                                 lockInterface,
                                 Minecraft.getInstance().player.getUUID(),
                                 (Body & PlayerAvatarBody) body
-                        ).isEmpty();
+                        ).isEmpty()) {
+                            return !GrabHandler.findRemoteGrabCandidates(
+                                    physicsWorld,
+                                    lockInterface,
+                                    Minecraft.getInstance().player.getUUID(),
+                                    (Body & PlayerAvatarBody) body
+                            ).isEmpty();
+                        }
+
+                        return true;
                     }
                 }
         );

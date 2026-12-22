@@ -47,11 +47,6 @@ public class GrabHandler {
      */
     private static final float REMOTE_GRAB_DISTANCE = 7.5f;
 
-    /**
-     * Distance from grabbed body where grabber can pull it.
-     */
-    private static final float REMOTE_GRAB_MAX_DISTANCE = 10f;
-
     public record GrabResult(@NotNull Body grabbedBody, @Nullable Constraint<SixDofConstraint> grabConstraint, boolean isAttached) {
     }
 
@@ -71,7 +66,7 @@ public class GrabHandler {
         List<Candidate> candidates = findInstantGrabCandidates(physicsWorld, lockInterface, player.getUUID(), playerState.getPlayerAvatar().getBodyPart(bodyPart));
 
         for (Candidate candidate : candidates) {
-            GrabResult grabResult = tryGrabCandidate(physicsWorld, lockInterface, player, playerState, bodyPart, candidate, true);
+            GrabResult grabResult = tryGrabCandidate(physicsWorld, lockInterface, player, playerState, bodyPart, candidate, false);
             if (grabResult != null) return grabResult;
         }
 
@@ -175,7 +170,7 @@ public class GrabHandler {
             return null;
         }
 
-        if (!isRemote) {
+        if (isRemote) {
             constraint.modify((sixDofConstraint) -> sixDofConstraint.setEnabled(false));
         }
 
@@ -235,7 +230,7 @@ public class GrabHandler {
         List<Candidate> candidates = findRemoteGrabCandidates(physicsWorld, lockInterface, player.getUUID(), playerState.getPlayerAvatar().getBodyPart(bodyPart));
 
         for (Candidate candidate : candidates) {
-            return tryGrabCandidate(physicsWorld, lockInterface, player, playerState, bodyPart, candidate, false);
+            return tryGrabCandidate(physicsWorld, lockInterface, player, playerState, bodyPart, candidate, true);
         }
 
         return null;
@@ -302,7 +297,7 @@ public class GrabHandler {
 
         PlayerInteractionState.AvatarPartData partData = playerState.getBodyPartData().get(bodyPart);
 
-        List<Candidate> candidates = findRemoteGrabCandidates(physicsWorld, lockInterface, player.getUUID(), playerState.getPlayerAvatar().getBodyPart(bodyPart));
+        List<Candidate> candidates = findInstantGrabCandidates(physicsWorld, lockInterface, player.getUUID(), playerState.getPlayerAvatar().getBodyPart(bodyPart));
 
         if (candidates.stream().anyMatch(candidate -> candidate.body == partData.getGrabbedBody())) {
             partData.getConstraint().modify((sixDofConstraint) -> sixDofConstraint.setEnabled(true));

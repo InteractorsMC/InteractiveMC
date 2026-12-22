@@ -52,7 +52,7 @@ public final class PullHandler {
         try (BodyLockWrite lock = new BodyLockWrite(lockInterface, grabbedBody.getPhysicsId())) {
             com.github.stephengold.joltjni.Body body = lock.getBody();
 
-            if (body.getMotionType() == EMotionType.Dynamic) {
+            if (body.getMotionType() != EMotionType.Dynamic) {
                 return false;
             }
 

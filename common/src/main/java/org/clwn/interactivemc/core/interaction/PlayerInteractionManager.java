@@ -208,7 +208,6 @@ public class PlayerInteractionManager implements GrabManager {
                     avatarPartData.setAttached(true);
                 }
             } else {
-                // todo: start retracting on velocity threshold
                 if (PullHandler.shouldPull(physicsWorld, player, playerState, bodyPart)) {
                     avatarPartData.setRetracting(true);
                 }
