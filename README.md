@@ -11,37 +11,29 @@
   <a href="https://fabricmc.net/"><img src="assets/fabric_badge.png" alt="Available on Fabric"></a>
   <a href="https://neoforged.net/"><img src="assets/neoforge_badge.png" alt="Available on NeoForge"></a>
   <br>
-  <a href="https://modrinth.com/mod/architectury-api"><img src="assets/architectury_api_badge.png" alt="Requires Architectury API"></a>
-  <a href="https://modrinth.com/mod/yacl"><img src="assets/yacl_badge.png" alt="Requires YetAnotherConfigLib"></a>
   <br>
-  <a href="https://modrinth.com/mod/vivecraft"><img src="assets/vivecraft_badge.png" alt="Requires Vivecraft"></a>
-  <a href="https://modrinth.com/mod/velthoric"><img src="assets/velthoric_badge.png" alt="Requires Velthoric"></a>
+  <a href="https://github.com/InteractorsMC/Interactivity"><img src="assets/interactivity_badge.png" alt="Requires Interactivity"></a>
+  <a href="https://modrinth.com/mod/visor"><img src="assets/visor_badge.png" alt="Supports Visor"></a>
 </div>
 
 ## What is InteractiveMC?
-**InteractiveMC** is an addon for the [Vivecraft](https://modrinth.com/mod/vivecraft) mod that introduces physical interactions powered by [Velthoric Physics](https://modrinth.com/mod/velthoric).
+**InteractiveMC** is an addon for the [Visor](https://modrinth.com/mod/visor) mod that introduces physical interactions powered by [Interactivity](https://github.com/InteractorsMC/Interactivity).
 
 It enhances VR gameplay by adding real collision and interaction systems, making the Minecraft world feel more immersive.
 
 ## Current features
-- Physical interactions via Velthoric
-- Player head and body collisions
-- Body grabbing
+- Physical interactions via Interactivity
+- Grab mechanics
+- Full physical player body
+- Advanced API for creating custom avatars, items, and interactions
 
 ## Planned features
 The main goals for future development include:
 - More supported versions
-- Make every item physical
-- Advanced APIs and features for addon developers
+- Ability to make Minecraft item a physical body
 - Advanced interactions for weapons and other specific items
-- Interaction support for popular mods such as [Create](https://modrinth.com/mod/create)
+- Interaction support for popular mods (create, farmer's delight, etc.)
 - Rendering from the physical head position (prevents clipping through walls)
-- Full physical player body with bending
 - Elimination of input lag
 
-You can track all planned features and progress [here](https://github.com/Timtaran/InteractiveMC/issues?q=is%3Aissue%20state%3Aopen%20label%3Aenhancement)
-
-## Acknowledgments
-This project wouldn't be possible without these projects:
-- [Vivecraft](https://modrinth.com/mod/vivecraft)
-- [Velthoric](https://modrinth.com/mod/velthoric)
+You can track all planned features and progress [here](https://github.com/InteractorsMC/InteractiveMC/issues?q=is%3Aissue%20state%3Aopen%20label%3Aenhancement)
