@@ -4,7 +4,7 @@
 
 <div align="center">
   <h1>InteractiveMC</h1>
-  <p><i>Bringing physical interactions in Vivecraft.</i></p>
+  <p><i>Bringing physical interactions in Minecraft VR.</i></p>
 </div>
 
 <div align="center" style="display: flex; justify-content: center; flex-wrap: wrap; gap: 16px; margin-bottom: 12px;">
