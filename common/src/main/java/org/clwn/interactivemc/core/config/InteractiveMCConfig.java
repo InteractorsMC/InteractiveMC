@@ -20,6 +20,10 @@ import org.clwn.interactivemc.api.body.PlayerAvatarPart;
 public class InteractiveMCConfig extends MidnightConfig {
     public static final String CLIENT = "client";
 
+    @Hidden
+    @Entry(category = CLIENT)
+    public static boolean welcomeScreenShown = false;
+
     @Entry(category = CLIENT)
     public static boolean trackWaist = true;
 

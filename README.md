@@ -33,6 +33,6 @@ The main goals for future development include:
 - Advanced interactions for weapons and other specific items
 - Interaction support for popular mods (create, farmer's delight, etc.)
 - Rendering from the physical head position (prevents clipping through walls)
-- Elimination of input lag
+- Client-side predictions support
 
 You can track all planned features and progress [here](https://github.com/InteractorsMC/InteractiveMC/issues?q=is%3Aissue%20state%3Aopen%20label%3Aenhancement)

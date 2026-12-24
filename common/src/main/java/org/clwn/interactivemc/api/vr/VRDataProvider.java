@@ -8,11 +8,13 @@
 
 package org.clwn.interactivemc.api.vr;
 
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import org.clwn.interactivemc.api.body.PlayerAvatarPart;
 import org.clwn.interactivemc.api.interaction.GripState;
 import org.clwn.interactivemc.api.interaction.TriggerState;
 
+import java.util.List;
 import java.util.function.Consumer;
 
 public interface VRDataProvider {
@@ -47,8 +49,13 @@ public interface VRDataProvider {
 
     void stopPoseUpdate();
 
-    // server-only
-    // todo: might be replaced with history as it were done before (then could be also used as bridge between vr mods)
-    //  upd. actually we can simply check velocity of player body and don't do anything weird
-    boolean shouldPullBeTriggered(Player player);
+    /**
+     * @return what {@link #applyRecommendedSettings()} changes
+     */
+    List<Component> getRecommendedSettings();
+
+    /**
+     * Applies the VR mod settings InteractiveMC works best with and saves them.
+     */
+    void applyRecommendedSettings();
 }

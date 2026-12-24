@@ -8,12 +8,20 @@
 
 package org.clwn.interactivemc.core.client;
 
+import eu.midnightdust.lib.config.MidnightConfig;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.ConfirmScreen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.world.entity.player.Player;
+import org.clwn.interactivemc.api.vr.VRDataProvider;
 import org.clwn.interactivemc.api.vr.VRPose;
 import org.clwn.interactivemc.api.vr.VRProvider;
+import org.clwn.interactivemc.core.InteractiveMC;
 import org.clwn.interactivemc.core.body.PlayerAvatarManagerImpl;
 import org.clwn.interactivemc.core.client.input.InputManager;
+import org.clwn.interactivemc.core.config.InteractiveMCConfig;
 import org.clwn.interactivemc.core.network.packet.c2s.FrameVRPosePacket;
 import org.clwn.interactivity.api.InteractivityAPI;
 import org.clwn.interactivity.api.client.InteractivityClientAPI;
@@ -22,6 +30,7 @@ import org.clwn.interactivity.api.client.physics.world.IntegratedPhysicsWorld;
 import org.clwn.interactivity.api.event.SubscribeEvent;
 import org.clwn.interactivity.api.physics.event.PhysicsTickEvent;
 import org.clwn.interactivity.core.client.event.lifecycle.ClientLevelLifecycleEvents;
+import org.clwn.interactivity.core.client.event.lifecycle.ClientTickEvents;
 import org.vmstudio.visor.api.VisorAPI;
 
 public class InteractiveMCClient {
@@ -47,6 +56,8 @@ public class InteractiveMCClient {
         ClientLevelLifecycleEvents.LEVEL_UNLOAD_EVENT.subscribe(event ->
                 VRProvider.CURRENT_VR_PROVIDER.getDataProvider().stopPoseUpdate()
         );
+
+        ClientTickEvents.END.subscribe(event -> showWelcomeScreen(event.minecraft()));
     }
 
     @SubscribeEvent
@@ -77,4 +88,33 @@ public class InteractiveMCClient {
             );
         }
     }
+
+    private static void showWelcomeScreen(Minecraft minecraft) {
+        if (InteractiveMCConfig.welcomeScreenShown || !(minecraft.screen instanceof TitleScreen titleScreen)) {
+            return;
+        }
+
+        VRDataProvider provider = VRProvider.CURRENT_VR_PROVIDER.getDataProvider();
+        MutableComponent message = InteractiveMC.translation("welcome.message").copy();
+        for (Component setting : provider.getRecommendedSettings()) {
+            message.append("\n• ").append(setting);
+        }
+
+        minecraft.setScreen(new ConfirmScreen(
+                apply -> {
+                    if (apply) {
+                        provider.applyRecommendedSettings();
+                    }
+
+                    InteractiveMCConfig.welcomeScreenShown = true;
+                    MidnightConfig.write(InteractiveMC.MOD_ID);
+                    minecraft.setScreen(titleScreen);
+                },
+                InteractiveMC.translation("welcome.title"),
+                message,
+                InteractiveMC.translation("welcome.apply"),
+                InteractiveMC.translation("welcome.skip")
+        ));
+    }
+
 }

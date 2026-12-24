@@ -16,6 +16,8 @@ import org.vmstudio.visor.api.common.addon.VisorAddon;
 
 @RegisterVRBodyType
 public class InvisibleVisorPlayerBodyType extends VRBodyType {
+    public static final String ID = "invisible";
+
     private final InvisibleVisorPlayerBodyRenderer renderer = new InvisibleVisorPlayerBodyRenderer();
 
     public InvisibleVisorPlayerBodyType(@NotNull VisorAddon owner) {
@@ -24,7 +26,7 @@ public class InvisibleVisorPlayerBodyType extends VRBodyType {
 
     @Override
     public @NotNull String getId() {
-        return "invisible";
+        return ID;
     }
 
     @Override
