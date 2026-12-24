@@ -244,7 +244,7 @@ public class GrabHandler {
         RVec3Arg grabPoint = PlayerAvatarBody.getWorldGrabPoint(avatarBody);
         Vec3 directionAndDist = Op.star(
                 Conversions.toJolt(avatarBody.getRotation()).rotateAxisZ(),
-                REMOTE_GRAB_DISTANCE
+                -REMOTE_GRAB_DISTANCE
         );
 
         try (

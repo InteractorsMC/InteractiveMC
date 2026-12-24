@@ -55,10 +55,24 @@ public class InteractiveMCClient {
         if (event.getPhysicsWorld() instanceof IntegratedPhysicsWorld integratedPhysicsWorld && VisorAPI.clientState().stateMode().isActive()) {
             Player player = Minecraft.getInstance().player;
 
+            if (player == null) {
+                // player is not initialized yet
+                return;
+            }
+
+            Player serverPlayer = integratedPhysicsWorld
+                    .getServerLevel()
+                    .getPlayerByUUID(player.getUUID());
+
+            if (serverPlayer == null) {
+                // might be on different level
+                return;
+            }
+
             VRPose vrPose = VRProvider.CURRENT_VR_PROVIDER.getDataProvider().getPlayerPose(player);
 
             PlayerAvatarManagerImpl.INSTANCE.applyTrackingData(
-                    integratedPhysicsWorld.getServerLevel().getPlayerByUUID(player.getUUID()),
+                    serverPlayer,
                     vrPose
             );
         }
