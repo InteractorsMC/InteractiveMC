@@ -9,6 +9,7 @@
 package org.clwn.interactivemc.builtin.registry;
 
 import org.clwn.interactivemc.builtin.body.DefaultPlayerAvatarBody;
+import org.clwn.interactivemc.builtin.body.WristTargetBody;
 import org.clwn.interactivemc.core.InteractiveMC;
 import org.clwn.interactivity.api.event.SubscribeEvent;
 import org.clwn.interactivity.api.physics.behavior.DataSyncBehavior;
@@ -19,6 +20,7 @@ import org.clwn.interactivity.api.physics.body.RegisterBodyTypesEvent;
 
 public class BodyRegistry {
     public static BodyType<DefaultPlayerAvatarBody> DEFAULT_PLAYER_BODY;
+    public static BodyType<WristTargetBody> DEFAULT_WRIST_TARGET;
 
     @SubscribeEvent
     public static void onRegisterBodyTypes(RegisterBodyTypesEvent event) {
@@ -30,6 +32,12 @@ public class BodyRegistry {
                         .addBehavior(new RigidBehavior(DefaultPlayerAvatarBody::createJoltBody))
                         .addBehavior(new DataSyncBehavior(DefaultPlayerAvatarBody::writeData, DefaultPlayerAvatarBody::readData))
                         .addBehavior(new EventListenerBehavior(false))
+        );
+        DEFAULT_WRIST_TARGET = event.register(
+                InteractiveMC.id("default_wrist_target"),
+                WristTargetBody.class,
+                WristTargetBody::new,
+                b -> b.addBehavior(new RigidBehavior(WristTargetBody::createJoltBody))
         );
     }
 }

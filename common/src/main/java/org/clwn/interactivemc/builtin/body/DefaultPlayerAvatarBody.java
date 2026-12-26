@@ -100,6 +100,9 @@ public class DefaultPlayerAvatarBody extends Body implements PlayerAvatarBody {
     @Setter
     private volatile @Nullable Runnable ikSolver;
 
+    @Setter
+    private volatile @Nullable WristDrive wristDrive;
+
     public DefaultPlayerAvatarBody(BodyType<? extends Body> type, PhysicsWorld physicsWorld, UUID uuid) {
         super(type, physicsWorld, uuid);
     }
@@ -125,6 +128,9 @@ public class DefaultPlayerAvatarBody extends Body implements PlayerAvatarBody {
             massProperties.setMass(getMass(playerRigidBody.avatarPart));
             bcs.setMassPropertiesOverride(massProperties);
             bcs.setOverrideMassProperties(EOverrideMassProperties.CalculateInertia);
+            if (playerRigidBody.avatarPart == PlayerAvatarPart.RIGHT_WRIST || playerRigidBody.avatarPart == PlayerAvatarPart.LEFT_WRIST) {
+                bcs.setInertiaMultiplier(10f);
+            }
             return factory.create(shapeSettings, bcs);
         }
     }
@@ -179,7 +185,6 @@ public class DefaultPlayerAvatarBody extends Body implements PlayerAvatarBody {
 
     @SubscribeEvent
     public void onPrePhysicsTick(PhysicsTickEvent.PreTick event) {
-        VRBodyPartData target = this.trackingTarget;
         if (!(event.getPhysicsWorld() instanceof ServerPhysicsWorld world)) {
             return;
         }
@@ -194,9 +199,21 @@ public class DefaultPlayerAvatarBody extends Body implements PlayerAvatarBody {
 
     private void applyTrackingData(ServerPhysicsWorld physicsWorld, float deltaTime) {
         VRBodyPartData target = this.trackingTarget;
+        WristDrive wristDrive = this.wristDrive;
 
         if (target == null) {
+            if (wristDrive != null) {
+                wristDrive.release();
+            }
             return;
+        }
+
+        if (wristDrive != null) {
+            wristDrive.moveTo(
+                    getTargetBodyPosition(target),
+                    target.getRotation(),
+                    deltaTime
+            );
         }
 
         // Works on dynamic bodies too: sets velocities that reach the target in deltaTime

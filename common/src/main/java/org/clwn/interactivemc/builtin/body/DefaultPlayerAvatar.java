@@ -34,6 +34,7 @@ import org.clwn.interactivity.api.util.math.Conversions;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
 
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -44,6 +45,7 @@ import java.util.concurrent.atomic.AtomicInteger;
  * The rest pose faces -Z with the arms hanging down and the forearms pointing forward, all bodies have identity rotation.
  */
 // todo: refactor; ai were involved into this class and made some mess imo
+//  if you're using this code as reference, keep in mind that this will be highly refactored in next versions
 public class DefaultPlayerAvatar implements PlayerAvatar<DefaultPlayerAvatarBody> {
     /**
      * The vanilla player model is 32 pixels tall.
@@ -76,6 +78,7 @@ public class DefaultPlayerAvatar implements PlayerAvatar<DefaultPlayerAvatarBody
     private float playerScale;
 
     private final EnumMap<PlayerAvatarPart, DefaultPlayerAvatarBody> bodyParts = new EnumMap<>(PlayerAvatarPart.class);
+    private final List<WristDrive> wristDrives = new ArrayList<>();
 
     public DefaultPlayerAvatar(Player player, float playerScale) {
         if (!(InteractivityAPI.getInstance().getPhysicsPipeline().getPhysicsWorld(player.level()) instanceof ServerPhysicsWorld serverWorld)) {
@@ -156,6 +159,15 @@ public class DefaultPlayerAvatar implements PlayerAvatar<DefaultPlayerAvatarBody
                 )
         ));
         waist.setIkSolver(armIk::solve);
+
+        createHandDrive(rightWrist, origin, scale, pixels(6, 19.5f, -6));
+        createHandDrive(leftWrist, origin, scale, pixels(-6, 19.5f, -6));
+    }
+
+    private void createHandDrive(DefaultPlayerAvatarBody hand, RVec3Arg origin, float scale, Vec3Arg center) {
+        WristDrive wristDrive = new WristDrive(world, hand, Op.plus(origin, Op.star(scale, center)), scale);
+        hand.setWristDrive(wristDrive);
+        wristDrives.add(wristDrive);
     }
 
     private static Vec3 pixels(float x, float y, float z) {
@@ -388,5 +400,7 @@ public class DefaultPlayerAvatar implements PlayerAvatar<DefaultPlayerAvatarBody
         // Constraints are removed together with their bodies
         bodyParts.values().forEach(body -> world.getBodyManager().removeBody(body, RemovalReason.DISCARD));
         bodyParts.clear();
+        wristDrives.forEach(WristDrive::remove);
+        wristDrives.clear();
     }
 }

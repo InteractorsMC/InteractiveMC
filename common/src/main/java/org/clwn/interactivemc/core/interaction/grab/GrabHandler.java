@@ -176,7 +176,7 @@ public class GrabHandler {
 
         physicsWorld.getContactManager().ignoreCollision(playerState.getPlayerAvatar().getBodyPart(bodyPart), candidate.body());
 
-        return new GrabResult(candidate.body(), constraint, isRemote);
+        return new GrabResult(candidate.body(), constraint, !isRemote);
     }
 
     public static @Nullable Constraint<SixDofConstraint> attach(ServerPhysicsWorld physicsWorld, ConstBodyLockInterface lockInterface, PlayerInteractionState playerState, PlayerAvatarPart bodyPart, Body grabbedBody, GrabPoint grabPoint) {

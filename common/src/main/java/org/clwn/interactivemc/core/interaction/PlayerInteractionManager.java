@@ -183,6 +183,10 @@ public class PlayerInteractionManager implements GrabManager {
         }
 
         INSTANCE.playerStates.forEach((player, playerState) -> playerState.getBodyPartData().forEach((avatarPart, avatarPartData) -> {
+            if (playerState.getPlayerAvatar().getBodyPart(avatarPart).getPhysicsWorld() != physicsWorld) {
+                return;
+            }
+
             if (avatarPartData.isRetracting()) {
                 if (!PullHandler.pullPlayerGrab(physicsWorld, playerState, avatarPart)) {
                     INSTANCE.attemptRelease(physicsWorld, player, avatarPart);
@@ -198,7 +202,7 @@ public class PlayerInteractionManager implements GrabManager {
         }
 
         INSTANCE.playerStates.forEach((player, playerState) -> playerState.getBodyPartData().forEach((bodyPart, avatarPartData) -> {
-            if (avatarPartData.getGrabbedBody() == null || avatarPartData.isAttached()) {
+            if (avatarPartData.getGrabbedBody() == null || avatarPartData.isAttached() || playerState.getPlayerAvatar().getBodyPart(bodyPart).getPhysicsWorld() != physicsWorld) {
                 return;
             }
 
