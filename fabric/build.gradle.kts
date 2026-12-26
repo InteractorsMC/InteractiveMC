@@ -32,6 +32,16 @@ dependencies {
 
 }
 
+publishMods {
+    file = tasks.remapJar.flatMap { it.archiveFile }
+    modrinth {
+        requires("fabric-api")
+        // todo: uncomment when Interactivity is available on Modrinth
+        // requires { id = "LPc4FFrU" }
+    }
+    curseforge { requires("fabric-api", "interactivity") }
+}
+
 loom {
     val aw = project(":common").file("src/main/resources/${commonMod.id}.accesswidener")
     if (aw.exists()) {

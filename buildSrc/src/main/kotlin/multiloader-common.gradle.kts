@@ -143,19 +143,16 @@ publishing {
         }
     }
     repositories {
-        val repoUrl = System.getenv("REPO_URL")
-        if (!repoUrl.isNullOrEmpty()) {
+        val repoUser = System.getenv("REPO_USER")
+        val repoPassword = System.getenv("REPO_PASSWORD")
+        if (!repoUser.isNullOrEmpty() && !repoPassword.isNullOrEmpty()) {
             maven {
-                name = "projectMaven"
-                url = uri(if (version.toString().endsWith("-SNAPSHOT")) "$repoUrl/snapshots" else "$repoUrl/releases")
-
+                name = "Interactors"
+                val isSnapshot = version.toString().contains("SNAPSHOT")
+                url = uri(commonMod.prop(if (isSnapshot) "maven.snapshots" else "maven.releases"))
                 credentials {
-                    username = System.getenv("REPO_USER")
-                    password = System.getenv("REPO_TOKEN")
-                }
-
-                authentication {
-                    create<BasicAuthentication>("basic")
+                    username = repoUser
+                    password = repoPassword
                 }
             }
         }

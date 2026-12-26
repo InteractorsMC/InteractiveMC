@@ -46,3 +46,10 @@ dependencies {
     // VR
     implementation(commonMod.modrinth("visor", "${commonMod.dep("visor")}-neoforge"))
 }
+
+publishMods {
+    file = tasks.jar.flatMap { it.archiveFile }
+    // todo: uncomment when Interactivity is available on Modrinth
+    // modrinth { requires { id = "LPc4FFrU" } }
+    curseforge { requires("interactivity") }
+}
