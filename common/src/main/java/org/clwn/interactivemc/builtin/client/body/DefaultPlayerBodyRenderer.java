@@ -8,17 +8,22 @@
 
 package org.clwn.interactivemc.builtin.client.body;
 
+import com.github.stephengold.joltjni.readonly.Vec3Arg;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.client.resources.PlayerSkin;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.HumanoidArm;
 import org.clwn.interactivemc.api.body.PlayerAvatarPart;
+import org.clwn.interactivemc.api.client.render.HeldItemRenderer;
 import org.clwn.interactivemc.builtin.body.DefaultPlayerAvatarBody;
 import org.clwn.interactivity.api.client.InteractivityClientAPI;
 import org.clwn.interactivity.api.client.physics.render.BodyRenderer;
@@ -101,6 +106,15 @@ public class DefaultPlayerBodyRenderer implements BodyRenderer<DefaultPlayerBody
         state.scale = rigidBody.getScale();
         state.packedLight = context.getPackedLight();
 
+        state.player = Minecraft.getInstance().level.getPlayerByUUID(playerId) instanceof AbstractClientPlayer player ? player : null;
+        state.heldItemArm = switch (bodyPart) {
+            case RIGHT_WRIST -> HumanoidArm.RIGHT;
+            case LEFT_WRIST -> HumanoidArm.LEFT;
+            default -> null;
+        };
+        Vec3Arg trackingOffset = rigidBody.getTrackingOffset();
+        state.trackingOffset.set(trackingOffset.getX(), trackingOffset.getY(), trackingOffset.getZ());
+
         long now = System.nanoTime();
         BONES.values().removeIf(bones -> now - bones.lastUpdate > FORGET_AFTER_NANOS);
 
@@ -125,14 +139,24 @@ public class DefaultPlayerBodyRenderer implements BodyRenderer<DefaultPlayerBody
             return;
         }
 
-        // The dispatcher left the pose stack at the center of the body. Move it to the origin of the mesh and straighten the limb
-        float toBlocks = PlayerMesh.PIXEL * state.scale;
         PoseStack poseStack = context.lowLevel().getPoseStack();
+        MultiBufferSource bufferSource = context.lowLevel().getBufferSource();
+        if (state.heldItemArm != null && state.player != null) {
+            // The dispatcher left the pose stack at the center of the body. The tracked hand is where the controller is
+            poseStack.pushPose();
+            poseStack.translate(-state.trackingOffset.x, -state.trackingOffset.y, -state.trackingOffset.z);
+            poseStack.scale(state.scale, state.scale, state.scale);
+            HeldItemRenderer.render(poseStack, bufferSource, state.player, state.heldItemArm, state.packedLight);
+            poseStack.popPose();
+        }
+
+        // Move the pose stack to the origin of the mesh and straighten the limb
+        float toBlocks = PlayerMesh.PIXEL * state.scale;
         poseStack.translate(state.part.origin().x * toBlocks, state.part.origin().y * toBlocks, state.part.origin().z * toBlocks);
         poseStack.mulPose(state.part.rest());
 
         PoseStack.Pose pose = poseStack.last();
-        VertexConsumer buffer = context.lowLevel().getBufferSource().getBuffer(RenderType.entityTranslucent(state.texture));
+        VertexConsumer buffer = bufferSource.getBuffer(RenderType.entityTranslucent(state.texture));
         // Both parts of a joint compute the same corner, stretch and twist from the same rotation, so their cuts still meet
         List<PlayerMesh.Joint> joints = state.part.joints();
         float[] twists = new float[joints.size()];
@@ -356,6 +380,9 @@ public class DefaultPlayerBodyRenderer implements BodyRenderer<DefaultPlayerBody
 
     public static final class State {
         private UUID playerId;
+        private @Nullable AbstractClientPlayer player;
+        private @Nullable HumanoidArm heldItemArm;
+        private final Vector3f trackingOffset = new Vector3f();
         private PlayerMesh.Part part;
         private boolean slim;
         private PlayerAvatarPart bodyPart;

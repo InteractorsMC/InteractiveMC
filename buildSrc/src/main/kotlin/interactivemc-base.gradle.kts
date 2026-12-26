@@ -45,7 +45,7 @@ repositories {
         url = uri("https://maven.clwn.org/releases")
     }
 
-    mavenLocal()
+    // mavenLocal()
 }
 
 dependencies {

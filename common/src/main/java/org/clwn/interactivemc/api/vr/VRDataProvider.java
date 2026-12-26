@@ -58,4 +58,6 @@ public interface VRDataProvider {
      * Applies the VR mod settings InteractiveMC works best with and saves them.
      */
     void applyRecommendedSettings();
+
+    HeldItemPose getHeldItemPose();
 }

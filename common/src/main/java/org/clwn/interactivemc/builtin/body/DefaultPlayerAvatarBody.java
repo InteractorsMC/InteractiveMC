@@ -86,6 +86,7 @@ public class DefaultPlayerAvatarBody extends Body implements PlayerAvatarBody {
 
     private volatile int collisionGroup;
 
+    @Getter
     private volatile Vec3 trackingOffset;
 
     @Getter
@@ -232,6 +233,7 @@ public class DefaultPlayerAvatarBody extends Body implements PlayerAvatarBody {
 
         buf.writeUUID(playerRigidBody.playerId);
         buf.writeEnum(playerRigidBody.avatarPart);
+        InteractivityCodecs.writeVec3(buf, playerRigidBody.size);
         InteractivityCodecs.writeVec3(buf, playerRigidBody.trackingOffset);
         buf.writeFloat(playerRigidBody.scale);
     }
@@ -244,6 +246,7 @@ public class DefaultPlayerAvatarBody extends Body implements PlayerAvatarBody {
         playerRigidBody.playerId = buf.readUUID();
         playerRigidBody.avatarPart = buf.readEnum(PlayerAvatarPart.class);
         playerRigidBody.size = InteractivityCodecs.readVec3(buf);
+        playerRigidBody.trackingOffset = InteractivityCodecs.readVec3(buf);
         playerRigidBody.scale = buf.readFloat();
     }
 }

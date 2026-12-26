@@ -16,6 +16,7 @@ import com.github.stephengold.joltjni.readonly.Vec3Arg;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Player;
 import org.clwn.interactivemc.api.body.PlayerAvatarPart;
+import org.clwn.interactivemc.api.vr.HeldItemPose;
 import org.clwn.interactivemc.api.vr.VRBodyPartData;
 import org.clwn.interactivemc.api.vr.VRDataProvider;
 import org.clwn.interactivemc.api.vr.VRPose;
@@ -138,4 +139,10 @@ public class VisorDataProvider implements VRDataProvider {
         VRClientSettings.setHeightMode(HeightMode.REAL_SIZE);
         VRClientSettings.setHeightAdjustment(HeightAdjustment.CAMERA_OFFSET);
         VRClientSettingsManager.instance.saveOptions();
-    }}
+    }
+
+    @Override
+    public HeldItemPose getHeldItemPose() {
+        return VisorHeldItemPose.INSTANCE;
+    }
+}
