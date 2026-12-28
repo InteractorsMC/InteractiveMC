@@ -49,7 +49,14 @@ dependencies {
 
 publishMods {
     file = tasks.jar.flatMap { it.archiveFile }
-    // todo: uncomment when Interactivity is available on Modrinth
-    // modrinth { requires { id = "LPc4FFrU" } }
-    curseforge { requires("interactivity") }
+    modrinth {
+        requires("interactivity")
+        optional("visor")
+        embeds("midnightlib")
+    }
+    curseforge {
+        requires("interactivity")
+        optional("visor")
+        embeds("midnightlib")
+    }
 }

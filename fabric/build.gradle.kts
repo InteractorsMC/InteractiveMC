@@ -35,11 +35,15 @@ dependencies {
 publishMods {
     file = tasks.remapJar.flatMap { it.archiveFile }
     modrinth {
-        requires("fabric-api")
-        // todo: uncomment when Interactivity is available on Modrinth
-        // requires { id = "LPc4FFrU" }
+        requires("fabric-api", "interactivity")
+        optional("visor")
+        embeds("midnightlib")
     }
-    curseforge { requires("fabric-api", "interactivity") }
+    curseforge {
+        requires("fabric-api", "interactivity")
+        optional("visor")
+        embeds("midnightlib")
+    }
 }
 
 loom {

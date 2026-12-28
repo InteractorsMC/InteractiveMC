@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.1
+
+### Fixed
+- Outdated service path on NeoForge.
+
 ## 0.1.0
 
 ### Added
